@@ -16,12 +16,19 @@ import classes from './Mcp.module.css';
 interface McpProps {
   server_url: string;
   tool_count: number;
+  /** Scopes the signed-in account may grant; empty for guests. */
+  available_scopes: string[];
   current_user?: CurrentUser;
 }
 
 export default function Mcp() {
   const { t } = useTranslation();
-  const { server_url: serverUrl, tool_count: toolCount, current_user: currentUser } = useSharedProps<McpProps>();
+  const {
+    server_url: serverUrl,
+    tool_count: toolCount,
+    available_scopes: availableScopes = [],
+    current_user: currentUser,
+  } = useSharedProps<McpProps>();
   const features = [
     { Icon: IconSwords, title: 'Find your next battle', text: 'Discover tasks, create a game with a bot, or invite a friend. Just ask your assistant.' },
     { Icon: IconTournament, title: 'Bring everyone together', text: 'Create a private tournament, invite players, and manage it from your conversation.' },
@@ -115,7 +122,7 @@ export default function Mcp() {
             <Title id="connect-title" order={2}>{t('Connect in under a minute')}</Title>
             <Text c="dimmed" size="sm">{t('Get your personal link and paste it into your assistant. Two steps, no API keys.')}</Text>
           </Stack>
-          <ConnectPanel serverUrl={serverUrl} isGuest={currentUser?.is_guest ?? true} />
+          <ConnectPanel serverUrl={serverUrl} isGuest={currentUser?.is_guest ?? true} availableScopes={availableScopes} />
         </section>
 
         <section className={classes.permissions} aria-labelledby="permissions-title">

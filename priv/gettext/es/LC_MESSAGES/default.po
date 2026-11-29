@@ -8517,3 +8517,9 @@ msgstr "El bot v%{version} juega en el torneo"
 
 msgid "Bots sent: %{count}. Enter one to play the rounds."
 msgstr "Bots enviados: %{count}. Inscribe uno para jugar las rondas."
+
+msgid "What the assistant may do"
+msgstr "Qué puede hacer el asistente"
+
+msgid "What the application may do"
+msgstr "Qué puede hacer la aplicación"

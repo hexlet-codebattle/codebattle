@@ -3,7 +3,6 @@ import {
   Alert,
   Badge,
   Button,
-  Checkbox,
   Code,
   Group,
   Select,
@@ -22,15 +21,9 @@ import { formatAgo } from '@/shared/formatAgo';
 
 import { type ApiToken, createApiToken, RequestError, revokeApiToken } from './api';
 import { CopyField } from './CopyField';
+import { ScopePicker } from './ScopePicker';
 import { Section } from './Section';
 import classes from './Settings.module.css';
-
-const SCOPES = [
-  { scope: 'read', description: 'Your profile, games, tournaments and the schedule' },
-  { scope: 'games:write', description: 'Play: create and join games, invites, join tournaments' },
-  { scope: 'tournaments:write', description: 'Create, edit, start and cancel private tournaments' },
-  { scope: 'vibe:write', description: 'VibeBattle: submit bots, practice and enter tournaments' },
-];
 
 const EXPIRY = [
   { value: '30', label: '30 days' },
@@ -152,36 +145,7 @@ export function ApiTokensSection({ tokens, availableScopes, onChange }: ApiToken
                 }))}
               />
             </SimpleGrid>
-            <Checkbox.Group value={scopes} onChange={toggleScopes} label={t('Scopes')}>
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" mt={4}>
-                {SCOPES.map(({ scope, description }) => {
-                  const allowed = availableScopes.includes(scope);
-                  const card = (
-                    <Checkbox.Card value={scope} disabled={!allowed} radius="md" p="sm" style={{ height: '100%' }}>
-                      <Group gap="sm" wrap="nowrap" align="flex-start">
-                        <Checkbox.Indicator disabled={!allowed} />
-                        <div>
-                          <Text size="sm" ff="monospace" fw={600}>
-                            {scope}
-                          </Text>
-                          <Text size="xs" c="dimmed">
-                            {t(description)}
-                          </Text>
-                        </div>
-                      </Group>
-                    </Checkbox.Card>
-                  );
-
-                  return allowed ? (
-                    <div key={scope}>{card}</div>
-                  ) : (
-                    <Tooltip key={scope} label={t('Available for accounts older than a week')}>
-                      <div style={{ opacity: 0.55 }}>{card}</div>
-                    </Tooltip>
-                  );
-                })}
-              </SimpleGrid>
-            </Checkbox.Group>
+            <ScopePicker value={scopes} onChange={toggleScopes} available={availableScopes} label={t('Scopes')} />
             {error && (
               <Text size="sm" c="red">
                 {error}

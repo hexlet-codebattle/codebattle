@@ -266,7 +266,9 @@ defmodule CodebattleWeb.Api.V1.SettingsController do
     name =
       if is_binary(params["name"]) and String.trim(params["name"]) != "", do: String.trim(params["name"]), else: "ChatGPT"
 
-    case UserApiToken.create_mcp_link(conn.assigns.current_user, name) do
+    scopes = if is_list(params["scopes"]), do: params["scopes"]
+
+    case UserApiToken.create_mcp_link(conn.assigns.current_user, name, scopes) do
       {:ok, record, token} ->
         conn
         |> put_status(:created)

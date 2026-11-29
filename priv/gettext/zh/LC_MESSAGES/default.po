@@ -8163,3 +8163,9 @@ msgstr "机器人 v%{version} 正在参赛"
 
 msgid "Bots sent: %{count}. Enter one to play the rounds."
 msgstr "已提交机器人：%{count}。选择一个参加轮次。"
+
+msgid "What the assistant may do"
+msgstr "助手可以做什么"
+
+msgid "What the application may do"
+msgstr "应用可以做什么"

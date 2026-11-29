@@ -7979,3 +7979,9 @@ msgstr "В турнире играет бот v%{version}"
 
 msgid "Bots sent: %{count}. Enter one to play the rounds."
 msgstr "Отправлено ботов: %{count}. Выберите одного для раундов."
+
+msgid "What the assistant may do"
+msgstr "Что может ассистент"
+
+msgid "What the application may do"
+msgstr "Что может приложение"

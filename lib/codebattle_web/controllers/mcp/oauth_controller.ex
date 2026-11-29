@@ -29,7 +29,7 @@ defmodule CodebattleWeb.Mcp.OauthController do
     json(conn, %{
       resource: Oauth.resource(),
       authorization_servers: [Oauth.issuer()],
-      scopes_supported: ["read"],
+      scopes_supported: Oauth.api_scopes(),
       bearer_methods_supported: ["header"],
       resource_name: "Codebattle MCP"
     })
@@ -69,7 +69,7 @@ defmodule CodebattleWeb.Mcp.OauthController do
            Phoenix.Token.verify(CodebattleWeb.Endpoint, @consent_salt, signed_request, max_age: 600),
          true <- user_id == user.id,
          {:ok, _request} <- Oauth.authorization(params) do
-      decide(conn, user, params, decision)
+      decide(conn, user, params, decision, chosen_scopes(conn.params["scopes"]))
     else
       _ -> oauth_error(conn, "invalid_request")
     end
@@ -77,17 +77,21 @@ defmodule CodebattleWeb.Mcp.OauthController do
 
   def consent(conn, _params), do: oauth_error(conn, "invalid_request")
 
-  defp decide(conn, user, params, "allow") do
-    case Oauth.approve(user, params) do
+  # The consent form always posts `read`, so an unticked form still means "read only".
+  defp chosen_scopes(scopes) when is_list(scopes), do: Enum.filter(scopes, &is_binary/1)
+  defp chosen_scopes(_scopes), do: ["read"]
+
+  defp decide(conn, user, params, "allow", chosen) do
+    case Oauth.approve(user, params, chosen) do
       {:ok, uri} -> redirect(conn, external: uri)
       {:error, error} -> oauth_error(conn, error)
     end
   end
 
-  defp decide(conn, _user, params, "deny"),
+  defp decide(conn, _user, params, "deny", _chosen),
     do: redirect(conn, external: Oauth.redirect_uri(params, %{"error" => "access_denied"}))
 
-  defp decide(conn, _user, _params, _decision), do: oauth_error(conn, "invalid_request")
+  defp decide(conn, _user, _params, _decision, _chosen), do: oauth_error(conn, "invalid_request")
 
   def token(conn, params) do
     if get_req_header(conn, "authorization") == [] do
@@ -116,7 +120,7 @@ defmodule CodebattleWeb.Mcp.OauthController do
   defp show_consent(conn, request) do
     user = conn.assigns.current_user
 
-    if Oauth.permitted?(user, request.scopes) do
+    if Oauth.permitted?(user, ["read"]) do
       signed = Phoenix.Token.sign(CodebattleWeb.Endpoint, @consent_salt, %{user_id: user.id, params: request.params})
 
       conn
@@ -125,7 +129,10 @@ defmodule CodebattleWeb.Mcp.OauthController do
       |> render_inertia("McpConsent", %{
         "client_name" => request.client.name,
         "redirect_origin" => redirect_origin(request.params["redirect_uri"]),
-        "scopes" => request.scopes,
+        # The user picks the scopes; `available` are the ones this account may grant.
+        "available_scopes" => Enum.filter(Oauth.api_scopes(), &Codebattle.UserApiToken.can_use_scope?(user, &1)),
+        "default_scopes" => Codebattle.UserApiToken.mcp_default_scopes(),
+        "offline_access" => "offline_access" in request.scopes,
         "request" => signed
       })
     else

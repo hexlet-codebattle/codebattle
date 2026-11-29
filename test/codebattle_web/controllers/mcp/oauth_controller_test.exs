@@ -91,7 +91,7 @@ defmodule CodebattleWeb.Mcp.OauthControllerTest do
     assert metadata["authorization_response_iss_parameter_supported"]
     resource = conn |> get("/.well-known/oauth-protected-resource/mcp") |> json_response(200)
     assert resource["resource"] == Oauth.resource()
-    assert resource["scopes_supported"] == ["read"]
+    assert resource["scopes_supported"] == ~w(read games:write tournaments:write vibe:write)
   end
 
   test "registers public clients without secrets", %{conn: conn} do
@@ -140,10 +140,19 @@ defmodule CodebattleWeb.Mcp.OauthControllerTest do
     assert inertia_component(conn) == "McpConsent"
     props = inertia_props(conn)
     assert props["client_name"] == context.client.name
-    assert props["scopes"] == ["read"]
+    # The user picks the scopes: everything this account may grant, reading and VibeBattle ticked.
+    assert props["available_scopes"] == ~w(read games:write tournaments:write vibe:write)
+    assert props["default_scopes"] == ~w(read vibe:write)
     assert Repo.aggregate(Code, :count) == 0
 
-    approved = post(recycle(conn), "/oauth/authorize", %{request: props["request"], decision: "allow"})
+    approved =
+      post(recycle(conn), "/oauth/authorize", %{
+        request: props["request"],
+        decision: "allow",
+        scopes: ["read", "games:write"]
+      })
+
+    assert Repo.one!(Connection).scopes == ["read", "games:write"]
     response = approved |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
     assert response["state"] == "client-state"
     assert response["iss"] == Oauth.issuer()
@@ -191,10 +200,17 @@ defmodule CodebattleWeb.Mcp.OauthControllerTest do
     end
   end
 
-  test "young accounts cannot grant write scopes", context do
+  test "guests are sent to sign in and cannot create a personal link", context do
+    assert context.conn |> get("/oauth/authorize", context.params) |> redirected_to() =~ "/session/new?next="
+    refute context.conn |> post("/api/v1/settings/mcp_links", %{}) |> Map.fetch!(:status) == 201
+    assert Repo.aggregate(Connection, :count) == 0
+  end
+
+  test "young accounts get a read-only connection whatever the client asks for", context do
     user = insert(:user)
-    params = Map.put(context.params, "scope", "read games:write")
-    assert {:error, "access_denied"} = Oauth.approve(user, params)
+    params = Map.put(context.params, "scope", "read games:write offline_access")
+    assert {:ok, _uri} = Oauth.approve(user, params)
+    assert Repo.one!(Connection).scopes == ["read", "offline_access"]
   end
 
   test "code exchange binds client, redirect, resource and verifier; tokens are hashed", context do
@@ -235,6 +251,8 @@ defmodule CodebattleWeb.Mcp.OauthControllerTest do
   end
 
   test "refresh cannot expand scopes or change audience", context do
+    # A young account's connection may only read.
+    context = %{context | user: insert(:user)}
     tokens = tokens(context)
     params = refresh_params(context, tokens)
     assert {:error, "invalid_scope"} = Oauth.exchange(Map.put(params, "scope", "read games:write"))
@@ -346,8 +364,19 @@ defmodule CodebattleWeb.Mcp.OauthControllerTest do
     assert %{"mcp_link" => %{"id" => id, "name" => "ChatGPT", "scopes" => scopes}, "url" => url} =
              json_response(conn, 201)
 
-    assert "vibe:write" in scopes and "games:write" in scopes
+    # Without a choice: reading and VibeBattle.
+    assert scopes == ["read", "vibe:write"]
     assert "/mcp/k/cbp_" <> _ = URI.parse(url).path
+
+    # A choice always keeps read and drops what is not a scope.
+    chosen =
+      context.conn
+      |> log_in_user(context.user)
+      |> post("/api/v1/settings/mcp_links", %{scopes: ["games:write", "admin"]})
+      |> json_response(201)
+
+    assert chosen["mcp_link"]["scopes"] == ["read", "games:write"]
+    Codebattle.UserApiToken.revoke_for_user(context.user.id, chosen["mcp_link"]["id"])
 
     assert [%{id: ^id}] = Codebattle.UserApiToken.list_active(context.user.id, "mcp_link")
     assert Codebattle.UserApiToken.list_active(context.user.id) == []
@@ -519,7 +548,8 @@ defmodule CodebattleWeb.Mcp.OauthControllerTest do
   end
 
   test "MCP scopes are checked even when a token and session are valid", context do
-    tokens = tokens(%{context | params: Map.put(context.params, "scope", "games:write")})
+    # A young account's connection may only read, whatever the client asked for.
+    tokens = tokens(%{context | user: insert(:user), params: Map.put(context.params, "scope", "games:write")})
     initialized = initialize(context.conn, tokens.access_token)
     assert json_response(initialized, 200)
     [session] = get_resp_header(initialized, "mcp-session-id")
@@ -528,7 +558,7 @@ defmodule CodebattleWeb.Mcp.OauthControllerTest do
              context.conn
              |> rpc(
                tokens.access_token,
-               %{jsonrpc: "2.0", id: 2, method: "tools/call", params: %{name: "get_me", arguments: %{}}},
+               %{jsonrpc: "2.0", id: 2, method: "tools/call", params: %{name: "create_game", arguments: %{}}},
                session
              )
              |> json_response(403)

@@ -89,13 +89,26 @@ defmodule Codebattle.UserApiToken do
     end
   end
 
+  @mcp_default_scopes ~w(read vibe:write)
+
+  @doc "What an MCP connection is offered pre-selected: reading and VibeBattle."
+  def mcp_default_scopes, do: @mcp_default_scopes
+
   @doc """
-  Personal MCP link (`/mcp/k/<token>`) for clients without OAuth, e.g. ChatGPT. Gets every
-  scope the account may grant; the #{@link_ttl_days}-day expiry slides forward while it is used.
+  The scopes an MCP connection gets from the user's choice (nil: the defaults): always `read`,
+  which almost every tool needs, and the chosen write scopes the account may use.
   """
-  def create_mcp_link(%User{} = user, name \\ "ChatGPT") do
-    scopes = Enum.filter(@scopes, &can_use_scope?(user, &1))
-    create(user, %{name: name, scopes: scopes, expires_in_days: @link_ttl_days}, "mcp_link")
+  def mcp_scopes(%User{} = user, chosen) do
+    chosen = if is_list(chosen), do: chosen, else: @mcp_default_scopes
+    Enum.filter(@scopes, &((&1 == "read" or &1 in chosen) and can_use_scope?(user, &1)))
+  end
+
+  @doc """
+  Personal MCP link (`/mcp/k/<token>`) for clients without OAuth, e.g. ChatGPT, with the scopes
+  the user chose (see `mcp_scopes/2`); the #{@link_ttl_days}-day expiry slides forward while it is used.
+  """
+  def create_mcp_link(%User{} = user, name \\ "ChatGPT", chosen \\ nil) do
+    create(user, %{name: name, scopes: mcp_scopes(user, chosen), expires_in_days: @link_ttl_days}, "mcp_link")
   end
 
   defp check_allowed(user, scopes, expires_at) do

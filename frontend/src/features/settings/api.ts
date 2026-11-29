@@ -65,8 +65,9 @@ export interface OauthConnection {
 /** Personal MCP link (`/mcp/k/<token>`): an API token whose expiry slides forward on use. */
 export type McpLink = ApiToken;
 
-export const createMcpLink = (name = 'ChatGPT') =>
-  request<{ mcp_link: McpLink; url: string }>('POST', '/api/v1/settings/mcp_links', { name });
+/** `scopes`: what the link may do (the server always adds `read`); omitted, reading and VibeBattle. */
+export const createMcpLink = (name = 'ChatGPT', scopes?: string[]) =>
+  request<{ mcp_link: McpLink; url: string }>('POST', '/api/v1/settings/mcp_links', { name, scopes });
 
 export const revokeMcpLink = (id: string) => request<{ status: 'ok' }>('DELETE', `/api/v1/settings/mcp_links/${id}`);
 

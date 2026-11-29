@@ -107,8 +107,9 @@ defmodule CodebattleWeb.Mcp.ToolsTest do
     assert MapSet.new(public_tools, &{&1.method, &1.path}) == routes
   end
 
-  test "lists schemas, scopes and write annotations even for a read-only connection", %{conn: conn, user: user} do
-    client = open_client(conn, user, ["read"])
+  # Connections get every scope the account may use; a young account may only read.
+  test "lists schemas, scopes and write annotations even for a read-only connection", %{conn: conn} do
+    client = open_client(conn, insert(:user), ["read"])
     assert %{"result" => %{"tools" => tools}} = conn |> rpc(client, "tools/list", %{}) |> json_response(200)
     assert length(tools) == 34
     assert Enum.any?(tools, &(&1["name"] == "submit_vibe_bot"))
@@ -155,8 +156,8 @@ defmodule CodebattleWeb.Mcp.ToolsTest do
     assert %{"items" => _} = conn |> call(client, "get_event_leaderboard", %{"id" => 1_234_567}) |> success()
   end
 
-  test "read-only grants cannot perform any write and receive an OAuth scope challenge", %{conn: conn, user: user} do
-    client = open_client(conn, user, ["read"])
+  test "read-only grants cannot perform any write and receive an OAuth scope challenge", %{conn: conn} do
+    client = open_client(conn, insert(:user), ["read"])
 
     for tool <- Tools.all(), tool.method != "GET", not tool.admin_only? do
       response = call(conn, client, tool.name)
@@ -289,17 +290,6 @@ defmodule CodebattleWeb.Mcp.ToolsTest do
     end
 
     assert Repo.aggregate(ApiAuditEvent, :count) == 0
-  end
-
-  test "a games-only connection can act without a read scope", %{conn: conn, user: user} do
-    client = open_client(conn, user, ["games:write"])
-    insert(:task, level: "easy")
-
-    assert %{"game" => %{"id" => id}} =
-             conn |> call(client, "create_game", %{"level" => "easy", "opponent" => "link"}) |> success()
-
-    on_exit(fn -> Game.Context.terminate_game(id) end)
-    assert conn |> call(client, "get_me") |> json_response(403)
   end
 
   test "admin-only feedback tools are accessible only by admins", %{conn: conn, user: regular_user} do

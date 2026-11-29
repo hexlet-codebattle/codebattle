@@ -5,13 +5,19 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createMcpLink, RequestError } from '@/features/settings/api';
+import { ScopePicker } from '@/features/settings/ScopePicker';
 
 import classes from './ConnectPanel.module.css';
 
 interface Props {
   serverUrl: string;
   isGuest: boolean;
+  /** Scopes this account may give the link. */
+  availableScopes: string[];
 }
+
+/** Reading and VibeBattle, the rest on request. */
+const DEFAULT_SCOPES = ['read', 'vibe:write'];
 
 const PLACEHOLDER = '<your personal link>';
 
@@ -19,16 +25,17 @@ const PLACEHOLDER = '<your personal link>';
  * One-click MCP setup: creates the user's personal link (`/mcp/k/<token>`) and shows ready
  * instructions per client. The same link works everywhere, no OAuth or headers needed.
  */
-export function ConnectPanel({ serverUrl, isGuest }: Props) {
+export function ConnectPanel({ serverUrl, isGuest, availableScopes }: Props) {
   const { t } = useTranslation();
   const [link, setLink] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [scopes, setScopes] = useState<string[]>(DEFAULT_SCOPES);
   const value = link ?? PLACEHOLDER;
 
   const create = async () => {
     setCreating(true);
     try {
-      const data = await createMcpLink('AI assistant');
+      const data = await createMcpLink('AI assistant', scopes);
       setLink(data.url);
     } catch (failure) {
       notifications.show({
@@ -112,6 +119,16 @@ export function ConnectPanel({ serverUrl, isGuest }: Props) {
           </Button>
         )}
       </div>
+
+      {!link && !isGuest && (
+        <ScopePicker
+          value={scopes}
+          onChange={setScopes}
+          available={availableScopes}
+          required={['read']}
+          label={t('What the assistant may do')}
+        />
+      )}
 
       <Text fw={700} mt="lg" mb="xs">
         {t('Step 2. Add it to your assistant')}

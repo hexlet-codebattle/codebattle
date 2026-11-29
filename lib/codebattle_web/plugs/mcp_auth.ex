@@ -93,7 +93,7 @@ defmodule CodebattleWeb.Plugs.McpAuth do
 
   defp reject(conn, 401, error) do
     conn
-    |> put_resp_header("www-authenticate", challenge(error, "read"))
+    |> put_resp_header("www-authenticate", challenge(error, Enum.join(Oauth.api_scopes(), " ")))
     |> respond(401, error)
   end
 

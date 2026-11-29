@@ -20,11 +20,23 @@ defmodule Codebattle.Mcp.Oauth do
   @access_ttl 900
   @refresh_ttl 30 * 86_400
   @code_ttl 120
-  @scopes ~w(read games:write tournaments:write vibe:write offline_access)
+  @api_scopes ~w(read games:write tournaments:write vibe:write)
+  @scopes @api_scopes ++ ["offline_access"]
 
   def issuer, do: CodebattleWeb.Endpoint.url()
   def resource, do: issuer() <> "/mcp"
   def scopes, do: @scopes
+  def api_scopes, do: @api_scopes
+
+  @doc """
+  What a connection gets: the API scopes the user ticked on the consent page (`chosen`; without
+  a choice, what the client asked for), limited to what the account may use, always with `read`,
+  plus offline_access when the client asked for it.
+  """
+  def grant(user, requested, chosen \\ nil) do
+    refresh = if "offline_access" in requested, do: ["offline_access"], else: []
+    UserApiToken.mcp_scopes(user, chosen || requested) ++ refresh
+  end
 
   def register(params) do
     redirects = params["redirect_uris"]
@@ -73,15 +85,16 @@ defmodule Codebattle.Mcp.Oauth do
       Enum.all?(scopes, &(&1 == "offline_access" or UserApiToken.can_use_scope?(user, &1)))
   end
 
-  def approve(user, params) do
+  def approve(user, params, chosen \\ nil) do
     with {:ok, request} <- authorization(params),
-         true <- permitted?(user, request.scopes) do
+         scopes = grant(user, request.scopes, chosen),
+         true <- permitted?(user, scopes) do
       Repo.transaction(fn ->
         connection =
           Repo.insert!(%Connection{
             user_id: user.id,
             client_id: request.client.id,
-            scopes: request.scopes,
+            scopes: scopes,
             resource: resource()
           })
 
