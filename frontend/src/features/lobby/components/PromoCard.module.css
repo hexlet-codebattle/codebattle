@@ -17,6 +17,10 @@
   --promo-color: var(--mantine-color-teal-6);
 }
 
+.vibe {
+  --promo-color: var(--mantine-color-grape-6);
+}
+
 /* Keeps the title clear of the carousel arrows; Promos sets the space when it shows them. */
 .title {
   padding-inline-end: var(--promo-controls-space, 0);

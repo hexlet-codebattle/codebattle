@@ -24,7 +24,7 @@ defmodule CodebattleWeb.Mcp.ApiAdapter do
   end
 
   defp resolve_identity(identity) do
-    Oauth.connection_auth(identity[:mcp_connection_id], identity[:mcp_user_id], identity[:mcp_scopes])
+    Oauth.identity_auth(identity)
   end
 
   def query_params(params) do
@@ -55,7 +55,12 @@ defmodule CodebattleWeb.Mcp.ApiAdapter do
       query_params: if(tool.method == "GET", do: params, else: %{}),
       body_params: if(tool.method == "GET", do: %{}, else: params),
       private: %{phoenix_endpoint: CodebattleWeb.Endpoint, phoenix_format: "json"},
-      assigns: %{current_user: auth.user, oauth_connection: auth.connection, oauth_scopes: auth.scopes}
+      assigns: %{
+        current_user: auth.user,
+        oauth_connection: auth.connection,
+        api_token: auth[:api_token],
+        oauth_scopes: auth.scopes
+      }
     }
 
     conn = tool.controller.call(conn, tool.controller.init(tool.action))

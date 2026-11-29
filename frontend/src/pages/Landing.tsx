@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import logo from '@/assets/logo.svg?raw';
 import classes from '@/features/landing/Landing.module.css';
 import { League, type LeaderboardRow, type LeagueTournament } from '@/features/landing/League';
+import { VibeShowcase } from '@/features/landing/VibeShowcase';
 import { AppLayout } from '@/layout/AppLayout';
 import { LangIcon } from '@/shared/LangIcon';
 import { useSharedProps } from '@/shared/useSharedProps';
@@ -200,7 +201,7 @@ function Stats() {
   );
 }
 
-/** `/` for guests: what Codebattle is, the current season's top five, and a way in. */
+/** `/` for guests: what Codebattle and VibeBattle are, the current season's top five, and a way in. */
 export default function Landing() {
   const { t } = useTranslation();
   const { season, leaderboard, league_tournaments: leagueTournaments = [], version } = useSharedProps<LandingProps>();
@@ -247,6 +248,8 @@ export default function Landing() {
 
           <BattlePreview />
         </section>
+
+        <VibeShowcase />
 
         <League tournaments={leagueTournaments} season={season} leaderboard={leaderboard} />
 

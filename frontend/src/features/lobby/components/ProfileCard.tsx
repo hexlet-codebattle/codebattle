@@ -6,6 +6,8 @@ import { UserAvatar } from '@/shared/UserAvatar';
 import { LangIcon } from '@/shared/LangIcon';
 
 import { formatDate } from '../format';
+import type { Arena } from './Tournaments';
+import type { VibeLobby } from './VibeTournaments';
 import { gameUrl } from '../useLobbyChannel';
 
 import classes from './ProfileCard.module.css';
@@ -34,12 +36,17 @@ interface ProfileCardProps {
   gamesCount: number;
   onCreate: () => void;
   onJoin: () => void;
+  /** VibeBattle shows the player's numbers in its featured tournament instead of the battle buttons. */
+  arena: Arena;
+  vibe: VibeLobby | null;
 }
 
-export function ProfileCard({ activeGame, online, gamesCount, onCreate, onJoin }: ProfileCardProps) {
+export function ProfileCard({ activeGame, online, gamesCount, onCreate, onJoin, arena, vibe }: ProfileCardProps) {
   const { t } = useTranslation();
   const { current_user: user, current_season: season } = useSharedProps();
   const clan = typeof user.clan === 'string' && user.clan ? user.clan : null;
+  const featured = arena === 'vibe' ? vibe?.featured : null;
+  const me = featured ? vibe?.me : null;
 
   return (
     <Card padding="sm">
@@ -63,7 +70,13 @@ export function ProfileCard({ activeGame, online, gamesCount, onCreate, onJoin }
               </Anchor>
             )}
           </Stack>
-          {season && (
+          {arena === 'vibe' ? (
+            featured && (
+              <Anchor href={`/vibe/tournaments/${featured.id}`} size="xs" c="dimmed" ta="right" className={classes.season} maw="45%" truncate>
+                {featured.title}
+              </Anchor>
+            )
+          ) : season && (
             <Anchor href={`/seasons/${season.id}`} size="xs" c="dimmed" ta="right" className={classes.season}>
               {t('Season %{name}', { name: season.name })}
               <br />
@@ -72,6 +85,23 @@ export function ProfileCard({ activeGame, online, gamesCount, onCreate, onJoin }
           )}
         </Group>
 
+        {arena === 'vibe' ? (
+          me && (
+            <>
+              <SimpleGrid cols={3} spacing={0} className={`${classes.stats} ${classes.details}`}>
+                <Stat label={t('Place')} value={me.rank ? `#${me.rank}` : '—'} />
+                <Stat label={t('Points')} value={me.points} />
+                <Stat label={t('Wins')} value={`${me.wins}/${me.matches}`} />
+              </SimpleGrid>
+              <Text size="xs" c="dimmed" ta="center">
+                {me.entered_version
+                  ? t('Bot v%{version} plays in the tournament', { version: me.entered_version })
+                  : t('Bots sent: %{count}. Enter one to play the rounds.', { count: me.submissions })}
+              </Text>
+            </>
+          )
+        ) : (
+          <>
         <SimpleGrid cols={3} spacing={0} className={`${classes.stats} ${classes.details}`}>
           <Stat label={t('Elo')} value={user.rating ?? '—'} />
           <Stat label={t('Place')} value={user.points ? `#${user.rank}` : '—'} />
@@ -103,6 +133,8 @@ export function ProfileCard({ activeGame, online, gamesCount, onCreate, onJoin }
             {t('Join battle')}
           </Button>
         </SimpleGrid>
+          </>
+        )}
       </Stack>
     </Card>
   );

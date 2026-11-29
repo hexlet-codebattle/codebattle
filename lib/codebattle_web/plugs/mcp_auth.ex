@@ -1,9 +1,14 @@
 defmodule CodebattleWeb.Plugs.McpAuth do
-  @moduledoc "Authenticates every MCP HTTP request; browser cookies and API tokens are not MCP credentials."
+  @moduledoc """
+  Authenticates every MCP HTTP request. Accepted credentials: an OAuth access token,
+  a personal API token as `Authorization: Bearer cbp_...`, or a personal link
+  (`/mcp/k/cbp_...`, see `CodebattleWeb.Plugs.McpLink`). Cookies are not accepted.
+  """
   import Plug.Conn
 
   alias Codebattle.Mcp.Oauth
   alias Codebattle.Mcp.Tools
+  alias Codebattle.UserApiToken
 
   def init(opts), do: opts
 
@@ -11,17 +16,43 @@ defmodule CodebattleWeb.Plugs.McpAuth do
     conn = put_resp_header(conn, "cache-control", "no-store")
 
     with false <- FunWithFlags.enabled?(:public_api_disabled),
-         ["Bearer " <> raw] <- get_req_header(conn, "authorization"),
-         {:ok, auth} <- Oauth.authenticate(raw) do
+         {:ok, raw} <- credential(conn),
+         {:ok, auth} <- authenticate(raw) do
       conn
       |> assign(:current_user, auth.user)
-      |> assign(:oauth_connection, auth.connection)
+      |> assign(:oauth_connection, auth[:connection])
+      |> assign(:api_token, auth[:api_token])
       |> assign(:oauth_scopes, auth.scopes)
     else
       true -> reject(conn, 503, "temporarily_unavailable")
+      # A broken personal link must not send "No authentication" clients into OAuth discovery.
+      _ when is_map_key(conn.private, :mcp_link_token) -> respond(conn, 401, "invalid_token")
       _ -> reject(conn, 401, "invalid_token")
     end
   end
+
+  defp credential(conn) do
+    case {get_req_header(conn, "authorization"), conn.private[:mcp_link_token]} do
+      {["Bearer " <> raw], _} -> {:ok, raw}
+      {[], "cbp_" <> _ = raw} -> {:ok, raw}
+      _ -> :error
+    end
+  end
+
+  # Personal API tokens are the simple path for native clients (Codex, Claude Code,
+  # Cursor): a static `Authorization: Bearer cbp_...` header, no OAuth dance.
+  defp authenticate("cbp_" <> _ = raw) do
+    case UserApiToken.get_active_by_token(raw) do
+      nil -> {:error, :invalid_token}
+      token -> {:ok, %{user: token.user, api_token: token, scopes: token.scopes}}
+    end
+  end
+
+  defp authenticate(raw), do: Oauth.authenticate(raw)
+
+  @doc "Stable id of the credential, used to bind MCP sessions to it."
+  def principal(%{assigns: %{api_token: %{id: id}}}), do: "pat:" <> id
+  def principal(%{assigns: %{oauth_connection: %{id: id}}}), do: "oauth:" <> id
 
   def require_scope(conn, scope) do
     if scope in conn.assigns.oauth_scopes do

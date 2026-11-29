@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { LeagueCard, useLeaguePromo } from './LeagueBanner';
 import { McpBanner } from './McpBanner';
+import { VibeBanner } from './VibeBanner';
 import classes from './Promos.module.css';
 
 /**
@@ -23,6 +24,7 @@ export function Promos() {
 
   const slides: { key: string; card: ReactNode }[] = [
     ...(league.visible ? [{ key: 'league', card: <LeagueCard tournament={league.tournament} /> }] : []),
+    { key: 'vibe', card: <VibeBanner /> },
     { key: 'mcp', card: <McpBanner /> },
   ];
   const count = slides.length;

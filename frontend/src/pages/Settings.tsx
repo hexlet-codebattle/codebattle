@@ -5,7 +5,14 @@ import { useTranslation } from 'react-i18next';
 
 import { AccountsSection } from '@/features/settings/AccountsSection';
 import { ApiTokensSection } from '@/features/settings/ApiTokensSection';
-import type { AccountUser, ApiToken, OauthConnection, SettingsResponse, UserSession } from '@/features/settings/api';
+import type {
+  AccountUser,
+  ApiToken,
+  McpLink,
+  OauthConnection,
+  SettingsResponse,
+  UserSession,
+} from '@/features/settings/api';
 import { ConnectionsSection } from '@/features/settings/ConnectionsSection';
 import { DangerSection } from '@/features/settings/DangerSection';
 import { DevicesSection } from '@/features/settings/DevicesSection';
@@ -26,6 +33,7 @@ interface SettingsProps {
   api_tokens: ApiToken[];
   api_token_scopes: string[];
   oauth_connections: OauthConnection[];
+  mcp_links: McpLink[];
 }
 
 export default function Settings() {
@@ -35,6 +43,7 @@ export default function Settings() {
   const [sessions, setSessions] = useState(props.user_sessions);
   const [tokens, setTokens] = useState(props.api_tokens);
   const [connections, setConnections] = useState(props.oauth_connections);
+  const [mcpLinks, setMcpLinks] = useState(props.mcp_links ?? []);
 
   const patch = (fields: Partial<AccountUser>) => setAccount((current) => ({ ...current, ...fields }));
   const saved = (fields: SettingsResponse) => patch(fields);
@@ -89,8 +98,13 @@ export default function Settings() {
             sessions={sessions}
             onRevoked={(ids) => setSessions((current) => current.filter((session) => !ids.includes(session.id)))}
           />
+          <ConnectionsSection
+            connections={connections}
+            onChange={setConnections}
+            links={mcpLinks}
+            onLinksChange={setMcpLinks}
+          />
           <ApiTokensSection tokens={tokens} availableScopes={props.api_token_scopes} onChange={setTokens} />
-          <ConnectionsSection connections={connections} onChange={setConnections} />
           <DangerSection requiresPassword={Boolean(account.has_firebase_auth)} />
         </div>
       </div>

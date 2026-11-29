@@ -12,12 +12,7 @@ defmodule Codebattle.Mcp.Server do
 
   @impl true
   def handle_request(%{"method" => "tools/list"}, frame) do
-    user_auth =
-      Codebattle.Mcp.Oauth.connection_auth(
-        frame.assigns[:mcp_connection_id],
-        frame.assigns[:mcp_user_id],
-        frame.assigns[:mcp_scopes]
-      )
+    user_auth = Codebattle.Mcp.Oauth.identity_auth(frame.assigns)
 
     user =
       case user_auth do

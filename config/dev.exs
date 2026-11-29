@@ -77,6 +77,14 @@ end
 
 config :codebattle, env: :dev
 
+# Local VibeBattle runner (`mise -C ../vibebattle run start`): fixed address and a development-only
+# token that the runner's start script uses too. Production sets VIBE_RUNNER_URL/VIBE_RUNNER_TOKEN.
+config :codebattle,
+  vibe_runner_url: System.get_env("VIBE_RUNNER_URL", "http://host.containers.internal:4007"),
+  vibe_runner_token: System.get_env("VIBE_RUNNER_TOKEN", "vibebattle-local-development-token"),
+  # New local accounts may approve write access (VibeBattle, games) right away.
+  public_api_write_min_account_age_days: 0
+
 # Do not include metadata nor timestamps in development logs
 config :logger, :console, format: "[$level] $message\n", level: :debug
 

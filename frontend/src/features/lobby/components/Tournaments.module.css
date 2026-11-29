@@ -64,3 +64,157 @@
   flex-shrink: 0;
   color: var(--cb-text-muted);
 }
+
+/* CodeBattle / VibeBattle: our two products as side-by-side cards. */
+.arenaTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+
+.arenaTab {
+  --arena: #db0000;
+  --arena-line: var(--arena);
+
+  position: relative;
+  overflow: hidden;
+  padding: 12px 14px;
+  border: 1px solid var(--cb-border);
+  border-radius: var(--mantine-radius-lg);
+  background: transparent;
+  color: var(--cb-text-strong);
+  justify-content: flex-start;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms, background 140ms, box-shadow 140ms;
+}
+
+/* Mantine wraps the content in a label span; let it fill the card so the tagline can truncate. */
+.arenaTab > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.arenaTab[data-arena='vibe'] {
+  --arena: var(--mantine-color-grape-6);
+  --arena-line: linear-gradient(100deg, var(--mantine-color-grape-6), var(--mantine-color-cyan-5));
+}
+
+.arenaTab:hover {
+  border-color: color-mix(in srgb, var(--arena) 45%, var(--cb-border));
+  background: color-mix(in srgb, var(--arena) 4%, transparent);
+}
+
+.arenaTab[data-active] {
+  border-color: color-mix(in srgb, var(--arena) 60%, var(--cb-border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--arena) 12%, transparent), transparent 70%),
+    var(--cb-panel);
+  box-shadow: 0 6px 20px -12px color-mix(in srgb, var(--arena) 70%, transparent);
+}
+
+/* The colour bar along the bottom of the open tab. */
+.arenaTab[data-active]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--arena-line);
+}
+
+.arenaBody {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.arenaMark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 68px;
+  height: 44px;
+  color: var(--cb-text-strong);
+  opacity: 0.55;
+  filter: grayscale(0.6);
+  transition: opacity 140ms, filter 140ms;
+}
+
+.arenaTab:hover .arenaMark,
+.arenaTab[data-active] .arenaMark {
+  opacity: 1;
+  filter: none;
+}
+
+.cbMark {
+  display: flex;
+
+  /* Same width as the VB mark (26px tall): both drawings are 429 units wide, CB is just taller. */
+  & svg {
+    width: 68px;
+    height: auto;
+  }
+}
+
+.arenaText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.arenaTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.arenaTagline {
+  overflow: hidden;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 36em) {
+  .arenaMark {
+    display: none;
+  }
+
+  .arenaTagline {
+    white-space: normal;
+  }
+}
+
+/* The red of the Codebattle logo. */
+.codeWord {
+  color: #db0000;
+}
+
+.vibeWord {
+  background: linear-gradient(100deg, var(--mantine-color-grape-6), var(--mantine-color-cyan-5));
+  background-clip: text;
+  color: transparent;
+}
+
+.vibeMark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mantine-color-grape-6) 10%, transparent);
+  color: var(--cb-text-strong);
+}
+
+.vibeAccent {
+  color: var(--mantine-color-grape-6);
+}
+

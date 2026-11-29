@@ -52,6 +52,8 @@ codebattle:
     # 20 backend connections out of the cluster's 22). These are client connections to
     # PgBouncer, so overlapping pods during a rollout share the same 20 backends.
     CODEBATTLE_POOL_SIZE: 18
+    # The VibeBattle runner Service; VIBE_RUNNER_TOKEN comes from codebattle-secrets.
+    VIBE_RUNNER_URL: "{{ if .Values.vibebattle.enabled }}http://vibebattle{{ end }}"
 
 chatbot:
   enabled: false
@@ -83,6 +85,32 @@ nginx:
       initialDelaySeconds: 20
       periodSeconds: 10
       failureThreshold: 3
+
+# VibeBattle bot-match runner (github.com/hexlet-codebattle/vibebattle).
+vibebattle:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: hexlet-codebattle/vibebattle
+    tag: latest
+    imagePullPolicy: Always
+  # Concurrent matches per pod (1..4); each match runs four Python bots.
+  matchSlots: 2
+  # The same secret and key Codebattle reads, so both sides always share one token (>= 32 bytes).
+  tokenSecret:
+    name: codebattle-secrets
+    key: VIBE_RUNNER_TOKEN
+  terminationGracePeriodSeconds: 90
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "4"
+      memory: "4Gi"
 
 zigRunners:
   enabled: true

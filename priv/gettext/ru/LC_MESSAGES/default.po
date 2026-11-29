@@ -7260,3 +7260,722 @@ msgstr "Победа"
 #: frontend/src/features/game/components/GameResultModal.tsx
 msgid "Defeat"
 msgstr "Поражение"
+
+msgid "VibeBattle: submit bots, practice and enter tournaments"
+msgstr "VibeBattle: отправка ботов, тренировка и участие в турнирах"
+
+
+
+
+
+msgid "Send it as \"Authorization: Bearer <token>\" to /mcp or the Public API."
+msgstr "Передавайте его как «Authorization: Bearer <token>» в /mcp или Public API."
+
+msgid "Connect ChatGPT"
+msgstr "Подключить ChatGPT"
+
+
+msgid "Get link"
+msgstr "Получить ссылку"
+
+msgid "Submit VibeBattle bots, practice and enter VibeBattle tournaments"
+msgstr "Отправлять ботов VibeBattle, тренироваться и участвовать в турнирах VibeBattle"
+
+msgid "AI assistants and apps with access to your account. Disconnecting stops their access immediately."
+msgstr "ИИ-ассистенты и приложения с доступом к вашему аккаунту. После отключения доступ сразу прекращается."
+
+msgid "Your ChatGPT link"
+msgstr "Ваша ссылка для ChatGPT"
+
+msgid "In ChatGPT: Settings → Apps & Connectors → Create. Paste the link and choose \"No authentication\"."
+msgstr "В ChatGPT: Settings → Apps & Connectors → Create. Вставьте ссылку и выберите «No authentication»."
+
+msgid "Copy it now, it will not be shown again. Anyone with the link acts as you. It stays valid while you use it and expires after 90 days without use."
+msgstr "Скопируйте сейчас — повторно она показана не будет. Любой, у кого есть ссылка, действует от вашего имени. Ссылка работает, пока вы ею пользуетесь, и истекает после 90 дней без использования."
+
+msgid "Get a personal link and paste it into ChatGPT. Agents like Codex or Claude Code connect to /mcp and sign in."
+msgstr "Получите личную ссылку и вставьте её в ChatGPT. Агенты вроде Codex или Claude Code подключаются к /mcp и входят через браузер."
+
+msgid "Personal link"
+msgstr "Личная ссылка"
+
+msgid "Signed in"
+msgstr "Вход через браузер"
+
+msgid "%{count} tools. One connection."
+msgstr "%{count} инструментов. Одно подключение."
+
+
+
+
+
+
+
+msgid "Agents start with read-only access and ask for more when they need it: games, tournaments or VibeBattle. See and disconnect every assistant in Settings, at any time."
+msgstr "Агенты начинают с доступа только на чтение и просят больше, когда нужно: игры, турниры или VibeBattle. Все ассистенты видны в настройках, отключить любой можно в любой момент."
+
+msgid "All matches"
+msgstr "Все матчи"
+
+
+
+msgid "Closed %{date}"
+msgstr "Завершён %{date}"
+
+msgid "Codebattle MCP"
+msgstr "Codebattle MCP"
+
+msgid "Codex, Claude Code, Cursor"
+msgstr "Codex, Claude Code, Cursor"
+
+
+msgid "Connect in under a minute"
+msgstr "Подключение меньше чем за минуту"
+
+msgid "Copy prompt"
+msgstr "Скопировать промпт"
+
+
+
+msgid "Explore VibeBattle"
+msgstr "Открыть VibeBattle"
+
+msgid "Final standings"
+msgstr "Итоговая таблица"
+
+msgid "From prompt to podium"
+msgstr "От промпта до пьедестала"
+
+
+
+
+
+
+msgid "Join the tournament"
+msgstr "Участвовать в турнире"
+
+msgid "Latest replays"
+msgstr "Последние повторы"
+
+msgid "Match #%{id}"
+msgstr "Матч #%{id}"
+
+msgid "More tournaments"
+msgstr "Другие турниры"
+
+msgid "No ranked matches yet. Be the first bot on the board!"
+msgstr "Рейтинговых матчей пока нет. Станьте первым ботом в таблице!"
+
+
+
+msgid "Open tournament"
+msgstr "Открыть турнир"
+
+msgid "Opens %{date}"
+msgstr "Старт %{date}"
+
+
+msgid "Plug in your assistant"
+msgstr "Подключите ассистента"
+
+msgid "Qualification standings"
+msgstr "Квалификационная таблица"
+
+
+
+msgid "Submissions close %{date}"
+msgstr "Приём решений до %{date}"
+
+
+
+
+msgid "Then just ask"
+msgstr "Дальше просто попросите"
+
+
+
+msgid "A tournament for vibe coders: build a bot with your AI agent, find the winning strategy and outplay everyone else."
+msgstr "Турнир для вайбкодеров: соберите бота вместе с ИИ-агентом, придумайте выигрышную стратегию и обыграйте остальных."
+
+
+msgid "Your assistant can also write a game bot for you. Describe a strategy, let it code a Python bot, test it in a sandbox and enter it into a bot tournament, all from the chat."
+msgstr "Ассистент может написать за вас и игрового бота. Опишите стратегию — он напишет бота на Python, проверит его в песочнице и заявит на турнир ботов, не выходя из чата."
+
+
+
+
+msgid "ChatGPT, Codex, Claude Code, Cursor"
+msgstr "ChatGPT, Codex, Claude Code, Cursor"
+
+msgid "Create my link"
+msgstr "Создать мою ссылку"
+
+msgid "Each match has a replay. See where your bot won or lost, ask your agent to improve it, submit again."
+msgstr "У каждого матча есть повтор. Посмотрите, где бот выиграл или проиграл, попросите агента его улучшить и отправьте снова."
+
+
+msgid "Game theory × AI agents"
+msgstr "Теория игр × ИИ-агенты"
+
+
+msgid "Get your personal connection link in one click, with step-by-step setup for your assistant."
+msgstr "Личная ссылка для подключения в один клик и пошаговая настройка для вашего ассистента."
+
+msgid "Get your personal link and paste it into your assistant. Two steps, no API keys."
+msgstr "Получите личную ссылку и вставьте её в ассистента. Два шага, никаких API-ключей."
+
+msgid "Live arena"
+msgstr "Арена в эфире"
+
+
+
+msgid "One link for every assistant. It stays valid while you use it."
+msgstr "Одна ссылка для любого ассистента. Работает, пока вы ею пользуетесь."
+
+msgid "Open ChatGPT → Settings → Apps & Connectors and press Create (turn on Developer mode in Advanced settings if asked)."
+msgstr "Откройте ChatGPT → Settings → Apps & Connectors и нажмите Create (если попросит — включите Developer mode в Advanced settings)."
+
+msgid "Outthink, don’t outtype"
+msgstr "Перехитрите, а не перепечатайте"
+
+msgid "Paste your link as the server URL and choose “No authentication”."
+msgstr "Вставьте ссылку как адрес сервера и выберите «No authentication»."
+
+msgid "Prefer signing in through the browser? Clients with MCP OAuth support can add %{url} instead."
+msgstr "Хотите входить через браузер? Клиенты с поддержкой MCP OAuth могут вместо этого добавить %{url}."
+
+msgid "Python bots"
+msgstr "Боты на Python"
+
+
+msgid "Shown once, copy it now. Anyone with it acts as you. Disconnect it any time in Settings → Connected applications."
+msgstr "Показывается один раз — скопируйте сейчас. Любой, у кого она есть, действует от вашего имени. Отключить можно в Настройки → Подключённые приложения."
+
+msgid "Sign in to get your link"
+msgstr "Войдите, чтобы получить ссылку"
+
+msgid "Start a new chat and ask for Codebattle."
+msgstr "Начните новый чат и попросите что-нибудь у Codebattle."
+
+msgid "Step 1. Get your personal link"
+msgstr "Шаг 1. Получите личную ссылку"
+
+msgid "Step 2. Add it to your assistant"
+msgstr "Шаг 2. Добавьте её в ассистента"
+
+
+
+msgid "The game behind the game"
+msgstr "Игра за игрой"
+
+
+msgid "Watch every match"
+msgstr "Смотрите каждый матч"
+
+msgid "Written with AI agents"
+msgstr "Написаны с ИИ-агентами"
+
+msgid "Your best move depends on everyone else’s"
+msgstr "Ваш лучший ход зависит от ходов остальных"
+
+msgid "Your personal link"
+msgstr "Ваша личная ссылка"
+
+
+
+
+
+
+
+
+msgid "Run this in a terminal, then restart Codex."
+msgstr "Выполните в терминале и перезапустите Codex."
+
+msgid "Run this in a terminal, then start Claude Code."
+msgstr "Выполните в терминале и запустите Claude Code."
+
+msgid "Add this to ~/.cursor/mcp.json (or Settings → MCP → Add new server)."
+msgstr "Добавьте это в ~/.cursor/mcp.json (или Settings → MCP → Add new server)."
+
+msgid "Find the current VibeBattle tournament, read the game rules and write a Python bot that adapts to its opponents. Submit it for a sandbox run and show me the replay."
+msgstr "Найди текущий турнир VibeBattle, прочитай правила игры и напиши бота на Python, который подстраивается под соперников. Отправь его в песочницу и покажи мне повтор."
+
+msgid "Vibe-code a Python bot with your AI agent and send it into the arena. Every bot moves at once, every step counts. After 60 steps, the sharpest strategy takes the crown."
+msgstr "Навайбкодьте бота на Python вместе с ИИ-агентом и выпустите его на арену. Все боты ходят одновременно, и каждый шаг на счету. Через 60 шагов корону забирает самая хитрая стратегия."
+
+
+msgid "No speed typing. You design the strategy, your agent writes the code, and the bots play it out step by step."
+msgstr "Скорость печати не важна. Вы придумываете стратегию, агент пишет код, а боты разыгрывают её шаг за шагом."
+
+msgid "Animated example: four Python bots play multiplayer snake"
+msgstr "Анимация: четыре бота на Python играют в многопользовательскую змейку"
+
+msgid "Step %{step} / %{total}"
+msgstr "Шаг %{step} / %{total}"
+
+msgid "wins with length %{length}"
+msgstr "побеждает с длиной %{length}"
+
+msgid "nearest apple"
+msgstr "ближайшее яблоко"
+
+msgid "most free space"
+msgstr "больше свободного места"
+
+msgid "apples it reaches first"
+msgstr "яблоки, до которых успеет первым"
+
+msgid "random safe move"
+msgstr "случайный безопасный ход"
+
+msgid "alive"
+msgstr "жив"
+
+msgid "crashed"
+msgstr "разбился"
+
+msgid "Predict the others"
+msgstr "Предугадайте соперников"
+
+msgid "All bots move at once: race for apples, block rivals, dodge head-on crashes. Game theory in practice: find a strategy that holds up, or exploit the bots that don’t."
+msgstr "Все боты ходят одновременно: гонка за яблоками, блокировка соперников, уклонение от лобовых столкновений. Теория игр на практике: найдите стратегию, которая выстоит, или обыграйте ботов, которые её не нашли."
+
+msgid "Simultaneous moves"
+msgstr "Одновременные ходы"
+
+msgid "Dream up a strategy"
+msgstr "Придумайте стратегию"
+
+msgid "Tell your AI agent how your bot should play. It writes the code for you."
+msgstr "Расскажите ИИ-агенту, как должен играть ваш бот. Код он напишет сам."
+
+msgid "Watch it battle"
+msgstr "Смотрите, как он сражается"
+
+msgid "Your bot takes on rival bots right away. Watch the replay, spot the mistakes, make it smarter."
+msgstr "Ваш бот сразу выходит против соперников. Посмотрите повтор, найдите ошибки, сделайте его умнее."
+
+msgid "Climb to the top"
+msgstr "Поднимитесь на вершину"
+
+msgid "Enter the tournament and see where you land. Tweak and resubmit until the doors close."
+msgstr "Заявитесь на турнир и узнайте своё место. Улучшайте и отправляйте заново, пока приём открыт."
+
+msgid "Grab apples, but never get cornered!"
+msgstr "Собирай яблоки, но не дай загнать себя в угол!"
+
+msgid "Your bot is ready"
+msgstr "Ваш бот готов"
+
+msgid "you vs 3 bots"
+msgstr "вы против 3 ботов"
+
+msgid "Paused"
+msgstr "Пауза"
+
+msgid "Snake board, step %{step}"
+msgstr "Поле змейки, шаг %{step}"
+
+msgid "Previous step"
+msgstr "Предыдущий шаг"
+
+msgid "Next step"
+msgstr "Следующий шаг"
+
+msgid "Step %{step}"
+msgstr "Шаг %{step}"
+
+msgid "Match timeline"
+msgstr "Шкала матча"
+
+msgid "New match"
+msgstr "Новый матч"
+
+msgid "Find the VibeBattle tournament \"%{title}\", read its rules, write a Python bot, submit it and show me the replay."
+msgstr "Найди турнир VibeBattle «%{title}», прочитай правила, напиши бота на Python, отправь его и покажи мне повтор."
+
+msgid "Starts in %{time}"
+msgstr "Старт через %{time}"
+
+msgid "Submissions close in %{time}"
+msgstr "Приём закроется через %{time}"
+
+msgid "Opens"
+msgstr "Начало"
+
+msgid "Closes"
+msgstr "Конец"
+
+msgid "Play from your AI assistant"
+msgstr "Играть через ИИ-ассистента"
+
+msgid "Edit tournament"
+msgstr "Редактировать турнир"
+
+msgid "entered"
+msgstr "заявлено"
+
+msgid "bot versions"
+msgstr "версий ботов"
+
+msgid "ranked matches"
+msgstr "рейтинговых матчей"
+
+
+msgid "No ranked matches yet"
+msgstr "Рейтинговых матчей пока нет"
+
+msgid "Rounds start once someone makes a version active. Reference bots fill the empty seats."
+msgstr "Раунды начнутся, когда кто-нибудь сделает версию активной. Пустые места займут эталонные боты."
+
+
+msgid "No matches played yet"
+msgstr "Матчей ещё не было"
+
+msgid "Watch replay"
+msgstr "Смотреть повтор"
+
+msgid "How to play"
+msgstr "Как играть"
+
+msgid "Connect your AI assistant with your personal link."
+msgstr "Подключите ИИ-ассистента по личной ссылке."
+
+msgid "Ask it to read the rules and write a bot."
+msgstr "Попросите его прочитать правила и написать бота."
+
+msgid "Each version plays a full check game. Make the one you like active."
+msgstr "Каждая версия играет полный проверочный матч. Сделайте активной ту, что понравилась."
+
+msgid "Hourly rounds add points until the tournament closes."
+msgstr "Ежечасные раунды приносят очки до закрытия турнира."
+
+msgid "Get my connection link"
+msgstr "Получить ссылку для подключения"
+
+msgid "Your run"
+msgstr "Ваше участие"
+
+msgid "Sign in to see your bot versions, checks and rank."
+msgstr "Войдите, чтобы видеть версии бота, проверки и своё место."
+
+msgid "rank"
+msgstr "место"
+
+msgid "versions"
+msgstr "версий"
+
+msgid "You did not take part."
+msgstr "Вы не участвовали."
+
+msgid "No bot yet. Ask your assistant to write and submit one."
+msgstr "Бота пока нет. Попросите ассистента написать и отправить его."
+
+
+
+
+msgid "line %{line}"
+msgstr "строка %{line}"
+
+
+msgid "waiting"
+msgstr "в очереди"
+
+msgid "checking"
+msgstr "проверяется"
+
+
+msgid "Empty: the game’s default text is shown."
+msgstr "Пусто: показывается текст игры по умолчанию."
+
+
+msgid "Markdown. Shown in the About tab and to assistants."
+msgstr "Markdown. Показывается во вкладке «Об игре» и ассистентам."
+
+msgid "Markdown. Leave empty to use the game’s default rules."
+msgstr "Markdown. Оставьте пустым, чтобы использовать правила игры по умолчанию."
+
+msgid "What is VibeBattle?"
+msgstr "Что такое VibeBattle?"
+
+msgid "New tournament"
+msgstr "Новый турнир"
+
+msgid "No tournaments are scheduled."
+msgstr "Турниров пока нет."
+
+msgid "Round %{round} started: %{count} matches"
+msgstr "Раунд %{round} запущен: матчей — %{count}"
+
+msgid "Run round now"
+msgstr "Запустить раунд"
+
+msgid "Round %{round} is being played right now."
+msgstr "Раунд %{round} идёт прямо сейчас."
+
+msgid "New bots are waiting: the next round starts at the top of the hour."
+msgstr "Есть новые боты: следующий раунд начнётся в начале часа."
+
+msgid "Rounds start every hour when someone submits a new version."
+msgstr "Раунды запускаются каждый час, если кто-то прислал новую версию."
+
+msgid "rounds, last %{ago}"
+msgstr "раундов, последний %{ago}"
+
+msgid "rounds played"
+msgstr "раундов сыграно"
+
+msgid "My bots"
+msgstr "Мои боты"
+
+msgid "v%{version} is playing"
+msgstr "Играет v%{version}"
+
+msgid "Submitted %{ago}"
+msgstr "Отправлена %{ago}"
+
+msgid "Pick a version that passed its check to start playing."
+msgstr "Выберите версию, прошедшую проверку, чтобы начать играть."
+
+msgid "None of your versions is playing yet."
+msgstr "Ни одна из ваших версий пока не играет."
+
+msgid "Latest: v%{version}"
+msgstr "Последняя: v%{version}"
+
+msgid "Manage my bots"
+msgstr "Управлять ботами"
+
+msgid "Syntax error"
+msgstr "Синтаксическая ошибка"
+
+msgid "The code fails to load"
+msgstr "Код не загружается"
+
+msgid "No decide(observation) function"
+msgstr "Нет функции decide(observation)"
+
+msgid "The bot raised an exception"
+msgstr "Бот выбросил исключение"
+
+msgid "Too slow to answer"
+msgstr "Слишком долго отвечает"
+
+msgid "Returned an invalid move"
+msgstr "Вернул недопустимый ход"
+
+msgid "Printed too much output"
+msgstr "Слишком много вывода"
+
+msgid "The bot stopped"
+msgstr "Бот остановился"
+
+msgid "Check failed"
+msgstr "Проверка не пройдена"
+
+msgid "turn %{turn}"
+msgstr "ход %{turn}"
+
+msgid "Check passed"
+msgstr "Проверка пройдена"
+
+msgid "Waiting for a check"
+msgstr "Ждёт проверки"
+
+msgid "Check unavailable, try again"
+msgstr "Проверка недоступна, попробуйте ещё раз"
+
+msgid "v%{version} now plays in the tournament"
+msgstr "Теперь в турнире играет v%{version}"
+
+msgid "No bots yet"
+msgstr "Ботов пока нет"
+
+msgid "Ask your AI assistant to read the rules and submit a bot. Every version you send shows up here with its check."
+msgstr "Попросите ИИ-ассистента прочитать правила и отправить бота. Каждая отправленная версия появится здесь вместе с проверкой."
+
+msgid "Your versions"
+msgstr "Ваши версии"
+
+msgid "Only the active version plays ranked rounds. Any version that passed its check can be made active."
+msgstr "В рейтинговых раундах играет только активная версия. Активной можно сделать любую версию, прошедшую проверку."
+
+msgid "Code"
+msgstr "Код"
+
+msgid "Check replay"
+msgstr "Повтор проверки"
+
+msgid "Make active"
+msgstr "Сделать активной"
+
+msgid "Sandbox runs"
+msgstr "Прогоны в песочнице"
+
+msgid "Private matches against the reference bots: the automatic check of each version and extra practice runs."
+msgstr "Закрытые матчи против эталонных ботов: автоматическая проверка каждой версии и дополнительные тренировки."
+
+msgid "Result"
+msgstr "Результат"
+
+msgid "When"
+msgstr "Когда"
+
+msgid "check"
+msgstr "проверка"
+
+msgid "practice"
+msgstr "тренировка"
+
+msgid "Version %{version}"
+msgstr "Версия %{version}"
+
+msgid "Task: how to write the bot"
+msgstr "Задание: как написать бота"
+
+msgid "Markdown. Shared by every tournament of this game version. Leave empty for the default spec built from the limits."
+msgstr "Markdown. Общее для всех турниров этой версии игры. Оставьте пустым — будет спецификация по умолчанию, собранная из лимитов."
+
+msgid "Empty: the English text or the game’s default is shown."
+msgstr "Пусто: показывается английский текст или текст игры по умолчанию."
+
+msgid "Round %{round} · group %{group}"
+msgstr "Раунд %{round} · группа %{group}"
+
+msgid "%{count} games"
+msgstr "игр: %{count}"
+
+msgid "Game %{n}: place %{place}, seat %{seat}"
+msgstr "Игра %{n}: место %{place}, старт с позиции %{seat}"
+
+msgid "Replays"
+msgstr "Повторы"
+
+msgid "Every round, each group plays the same maps from every starting seat: 3 / 2 / 1 / 0 points per game for places 1–4. Ties break on wins."
+msgstr "В каждом раунде каждая группа играет одни и те же карты со всех стартовых позиций: 3 / 2 / 1 / 0 очка за 1–4 место в каждой игре. При равенстве решают победы."
+
+msgid "Check again"
+msgstr "Проверить ещё раз"
+
+msgid "The check of v%{version} runs again"
+msgstr "Проверка v%{version} запущена заново"
+
+msgid "Version check"
+msgstr "Проверка версии"
+
+msgid "Practice run"
+msgstr "Тренировка"
+
+msgid "Round result"
+msgstr "Итог раунда"
+
+msgid "Previous game"
+msgstr "Предыдущая игра"
+
+msgid "Map %{map} · start %{rotation}"
+msgstr "Карта %{map} · старт %{rotation}"
+
+msgid "you: %{place}"
+msgstr "вы: %{place}"
+
+msgid "Not played"
+msgstr "Не сыграна"
+
+msgid "Playing…"
+msgstr "Идёт…"
+
+msgid "%{count} games · %{maps} maps × 4 starting seats"
+msgstr "игр: %{count} · карт: %{maps} × 4 стартовые позиции"
+
+msgid "Game %{n} of %{count}"
+msgstr "Игра %{n} из %{count}"
+
+msgid "This replay is not available."
+msgstr "Этот повтор недоступен."
+
+msgid "Loading replay…"
+msgstr "Загружаем повтор…"
+
+msgid "Open the round"
+msgstr "Открыть раунд"
+
+msgid "This tournament was canceled."
+msgstr "Турнир отменён."
+
+msgid "Restart the tournament? Every participant, bot version and match is deleted. The tournament settings and the task stay."
+msgstr "Перезапустить турнир? Все участники, версии ботов и матчи будут удалены. Настройки турнира и задача останутся."
+
+msgid "Cancel the tournament? It stops taking bots and playing rounds."
+msgstr "Отменить турнир? Он перестанет принимать ботов и играть раунды."
+
+msgid "Finish the tournament now? Submissions close and the final starts."
+msgstr "Завершить турнир сейчас? Приём закроется и начнётся финал."
+
+msgid "Manage"
+msgstr "Управление"
+
+msgid "Start now"
+msgstr "Начать сейчас"
+
+msgid "Finish now"
+msgstr "Завершить сейчас"
+
+msgid "Cancel tournament"
+msgstr "Отменить турнир"
+
+msgid "Restart from scratch"
+msgstr "Перезапустить с нуля"
+
+msgid "Code bots with AI, battle strategies"
+msgstr "Пиши ботов с ИИ, сражайся стратегиями"
+
+msgid "VibeBattle tournaments"
+msgstr "Турниры VibeBattle"
+
+msgid "Vibe-code a bot. Outplay the arena."
+msgstr "Навайбкодь бота. Обыграй арену."
+
+msgid "Python bots written with AI agents battle in multiplayer strategy games. The smartest strategy wins."
+msgstr "Боты на Python, написанные с ИИ-агентами, сражаются в многопользовательских стратегических играх. Побеждает самая умная стратегия."
+
+msgid "Play with your AI assistant"
+msgstr "Играй через ИИ-ассистента"
+
+msgid "Starts %{date}"
+msgstr "Старт %{date}"
+
+msgid "Leader: %{name}, %{points} pts."
+msgstr "Лидер: %{name}, %{points} очк."
+
+msgid "Build a Python bot with your AI agent and join the battle."
+msgstr "Напиши бота на Python вместе с ИИ-агентом и присоединяйся к битве."
+
+msgid "%{count} player"
+msgid_plural "%{count} players"
+msgstr[0] "%{count} участник"
+msgstr[1] "%{count} участника"
+msgstr[2] "%{count} участников"
+
+msgid "%{count} round"
+msgid_plural "%{count} rounds"
+msgstr[0] "%{count} раунд"
+msgstr[1] "%{count} раунда"
+msgstr[2] "%{count} раундов"
+
+msgid "by Hexlet Codebattle"
+msgstr "от Hexlet Codebattle"
+
+msgid "All tournaments"
+msgstr "Все турниры"
+
+msgid "No VibeBattle tournaments are scheduled."
+msgstr "Турниров VibeBattle пока нет."
+
+msgid "Coding duels in real time: solve the task first."
+msgstr "Кодинг-дуэли в реальном времени: реши задачу первым."
+
+msgid "Bot v%{version} plays in the tournament"
+msgstr "В турнире играет бот v%{version}"
+
+msgid "Bots sent: %{count}. Enter one to play the rounds."
+msgstr "Отправлено ботов: %{count}. Выберите одного для раундов."

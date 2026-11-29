@@ -760,3 +760,5 @@ Enum.each(created_seasons, fn season ->
 end)
 
 Logger.info("Season data generation complete!")
+
+Code.require_file("seeds/vibe.exs", __DIR__)

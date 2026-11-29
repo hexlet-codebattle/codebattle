@@ -8,12 +8,21 @@ defmodule Codebattle.Mcp.Tools do
   alias CodebattleWeb.PublicApi.V1.TaskController
   alias CodebattleWeb.PublicApi.V1.TournamentController
   alias CodebattleWeb.PublicApi.V1.UserController
+  alias CodebattleWeb.PublicApi.V1.VibeController
 
   @spec_path Path.expand("../../../priv/openapi/public_api_v1.json", __DIR__)
   @external_resource @spec_path
   @openapi @spec_path |> File.read!() |> Jason.decode!()
 
   @operations [
+    {"list_vibe_tournaments", "get", "/vibe/tournaments", VibeController, :index},
+    {"create_vibe_tournament", "post", "/vibe/tournaments", VibeController, :create},
+    {"get_vibe_tournament", "get", "/vibe/tournaments/{id}", VibeController, :show},
+    {"submit_vibe_bot", "post", "/vibe/tournaments/{id}/submissions", VibeController, :submit},
+    {"run_vibe_practice", "post", "/vibe/tournaments/{id}/practice", VibeController, :practice},
+    {"enter_vibe_tournament", "post", "/vibe/tournaments/{id}/entry", VibeController, :enter},
+    {"get_vibe_match", "get", "/vibe/matches/{id}", VibeController, :match},
+    {"get_vibe_standings", "get", "/vibe/tournaments/{id}/standings", VibeController, :standings},
     {"get_me", "get", "/me", MeController, :show},
     {"get_active_game", "get", "/me/active_game", MeController, :active_game},
     {"list_my_games", "get", "/me/games", MeController, :games},

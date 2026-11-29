@@ -5,7 +5,6 @@ import {
   Button,
   Checkbox,
   Code,
-  CopyButton,
   Group,
   Select,
   SimpleGrid,
@@ -15,13 +14,14 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconBook, IconCheck, IconCopy, IconKey, IconTrash } from '@tabler/icons-react';
+import { IconBook, IconKey, IconTrash } from '@tabler/icons-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { formatAgo } from '@/shared/formatAgo';
 
 import { type ApiToken, createApiToken, RequestError, revokeApiToken } from './api';
+import { CopyField } from './CopyField';
 import { Section } from './Section';
 import classes from './Settings.module.css';
 
@@ -29,6 +29,7 @@ const SCOPES = [
   { scope: 'read', description: 'Your profile, games, tournaments and the schedule' },
   { scope: 'games:write', description: 'Play: create and join games, invites, join tournaments' },
   { scope: 'tournaments:write', description: 'Create, edit, start and cancel private tournaments' },
+  { scope: 'vibe:write', description: 'VibeBattle: submit bots, practice and enter tournaments' },
 ];
 
 const EXPIRY = [
@@ -114,24 +115,10 @@ export function ApiTokensSection({ tokens, availableScopes, onChange }: ApiToken
           <Alert color="green" icon={<IconKey size={16} />} title={t('Token "%{name}" created', { name: created.name })}>
             <Stack gap="xs">
               <Text size="sm">{t('Copy the token now, it will not be shown again:')}</Text>
-              <Group gap="xs" wrap="nowrap" align="center">
-                <Code block className={classes.newToken} style={{ flex: 1 }}>
-                  {created.token}
-                </Code>
-                <CopyButton value={created.token}>
-                  {({ copied, copy }) => (
-                    <Button
-                      size="xs"
-                      variant={copied ? 'light' : 'default'}
-                      color={copied ? 'green' : undefined}
-                      leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                      onClick={copy}
-                    >
-                      {copied ? t('Copied') : t('Copy')}
-                    </Button>
-                  )}
-                </CopyButton>
-              </Group>
+              <CopyField value={created.token} />
+              <Text size="xs" c="dimmed">
+                {t('Send it as "Authorization: Bearer <token>" to /mcp or the Public API.')}
+              </Text>
               <Group justify="flex-end">
                 <Button size="compact-sm" variant="subtle" onClick={() => setCreated(null)}>
                   {t('Done')}
@@ -166,7 +153,7 @@ export function ApiTokensSection({ tokens, availableScopes, onChange }: ApiToken
               />
             </SimpleGrid>
             <Checkbox.Group value={scopes} onChange={toggleScopes} label={t('Scopes')}>
-              <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="xs" mt={4}>
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" mt={4}>
                 {SCOPES.map(({ scope, description }) => {
                   const allowed = availableScopes.includes(scope);
                   const card = (

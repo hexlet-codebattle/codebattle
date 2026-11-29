@@ -1,5 +1,6 @@
 BUILDX_OUTPUT ?= --load
 DEV := ./bin/dev
+
 DEV_COMPOSE := docker compose --project-name codebattle-devcontainer --project-directory . --file compose.yml --profile '*'
 
 .PHONY: test test-fe test-code-checkers compile format lint credo lint-js lint-js-fix check-js check-frontend dialyzer release
@@ -7,6 +8,24 @@ DEV_COMPOSE := docker compose --project-name codebattle-devcontainer --project-d
 
 dev-up:
 	$(DEV) true
+
+.PHONY: vibe-demo vibe-server vibe-replay
+
+vibe-demo: db-migrate
+	$(DEV) mix codebattle.vibe.demo
+
+# Simulate a match of built-in bots (no sandboxes) and open it as a local replay:
+#   make vibe-replay                      # Snake Arena, seed 42
+#   make vibe-replay VIBE_GAME=depot_dash SEED=7
+VIBE_GAME ?= snakes
+SEED ?= 42
+vibe-replay:
+	@mkdir -p tmp/vibe
+	mise -C ../vibebattle run simulate -- $(VIBE_GAME) $(SEED) "$(CURDIR)/tmp/vibe/$(VIBE_GAME)-$(SEED).vibe"
+	$(DEV) mix codebattle.vibe.replay tmp/vibe/$(VIBE_GAME)-$(SEED).vibe
+
+# Kept for old instructions: the dev server connects the local runner on its own.
+vibe-server: server
 
 dev-runner-pull:
 	@if [ "$${CODEBATTLE_DEVCONTAINER:-}" = "1" ]; then \
@@ -72,6 +91,7 @@ install-mix:
 install-pnpm:
 	$(DEV) pnpm --dir frontend install --frozen-lockfile
 
+# The local VibeBattle runner address and token are dev defaults in config/dev.exs.
 server:
 	$(DEV) iex -S mix phx.server
 

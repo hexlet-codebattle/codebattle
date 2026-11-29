@@ -5,6 +5,7 @@ defmodule CodebattleWeb.UserSocket do
   alias Codebattle.UserSession
 
   ## Channels
+  channel("vibe:tournament:*", CodebattleWeb.VibeChannel)
   channel("lobby", CodebattleWeb.LobbyChannel)
   channel("tournament:*", CodebattleWeb.TournamentChannel)
   channel("tournament_admin:*", CodebattleWeb.TournamentAdminChannel)

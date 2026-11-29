@@ -23,18 +23,38 @@ import classes from '@/features/lobby/Lobby.module.css';
 import { useActiveGame } from '@/features/main/store';
 import { AppLayout } from '@/layout/AppLayout';
 import { useSharedProps } from '@/shared/useSharedProps';
+import { type Arena } from '@/features/lobby/components/Tournaments';
+import { type VibeLobby, VibeLeaderboard } from '@/features/lobby/components/VibeTournaments';
 
 // Props from RootController.index (render_inertia("Lobby", ...)).
 interface LobbyProps extends LobbyJoinReply {
   task_tags: string[];
   /** From /?opponent_id=ID: open the invite dialog for this player. */
   opponent: { id: number; name: string } | null;
+  /** VibeBattle tournaments and the featured leaderboard and the player's standing (Vibe.Context.lobby_data/1). */
+  vibe: VibeLobby | null;
 }
 
 export default function Lobby() {
   const { t } = useTranslation();
   const props = useSharedProps<LobbyProps>();
   const user = props.current_user;
+  // CodeBattle or VibeBattle tournaments; remembered in this browser.
+  const [arena, setArena] = useState<Arena>(() => {
+    try {
+      return window.localStorage.getItem('lobby-arena') === 'vibe' ? 'vibe' : 'code';
+    } catch {
+      return 'code';
+    }
+  });
+  const changeArena = (next: Arena) => {
+    setArena(next);
+    try {
+      window.localStorage.setItem('lobby-arena', next);
+    } catch {
+      // Private mode: the tab just isn't remembered.
+    }
+  };
 
   // Render server data immediately; the channel join reply then replaces it.
   useState(() => useLobbyStore.getState().reset(props));
@@ -117,7 +137,7 @@ export default function Lobby() {
       )}
       <div className={classes.layout}>
         <Stack gap="xl" className={classes.main}>
-          <Tournaments isAdmin={Boolean(user.is_admin)} />
+          <Tournaments isAdmin={Boolean(user.is_admin)} arena={arena} onArenaChange={changeArena} vibe={props.vibe ?? null} />
           <LobbyChat
             ref={chatRef}
             chat={chat}
@@ -133,11 +153,13 @@ export default function Lobby() {
             gamesCount={gamesCount}
             onCreate={createModal.open}
             onJoin={joinModal.open}
+            arena={arena}
+            vibe={props.vibe ?? null}
           />
         </div>
         <Stack gap="lg" className={classes.extras}>
           <Promos />
-          <Leaderboard />
+          {arena === 'vibe' ? <VibeLeaderboard vibe={props.vibe ?? null} userId={user.id} /> : <Leaderboard />}
         </Stack>
       </div>
       <ActiveGamesModal

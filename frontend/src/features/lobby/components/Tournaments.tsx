@@ -1,8 +1,16 @@
 import { Markdown } from '@/shared/Markdown';
 import { tournamentDescription } from '@/shared/tournamentText';
-import { ActionIcon, Badge, Button, Card, Group, Popover, SimpleGrid, Stack, Tabs, Text, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Card, Group, Popover, SimpleGrid, Stack, Tabs, Text, Tooltip } from '@mantine/core';
 import { useInterval } from '@mantine/hooks';
-import { IconCalendarUser, IconClockFilled, IconHistory, IconInfoCircle, IconPlus, IconUsers, IconUserStar } from '@tabler/icons-react';
+import {
+  IconCalendarUser,
+  IconClockFilled,
+  IconHistory,
+  IconInfoCircle,
+  IconPlus,
+  IconUsers,
+  IconUserStar,
+} from '@tabler/icons-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,7 +18,11 @@ import { formatCountdown, formatStartsAt, formatStartsIn, formatTime, msUntil, r
 import { useLobbyStore } from '../store';
 import type { LobbyTournament, TournamentState } from '../types';
 
+import logo from '@/assets/logo.svg?raw';
+import { VibeLogo } from '@/features/vibe/VibeLogo';
+
 import { GradeIcon } from './GradeIcon';
+import { type VibeLobby, VibeTournaments } from './VibeTournaments';
 import classes from './Tournaments.module.css';
 
 const LIVE_STATES: TournamentState[] = ['waiting_participants', 'active'];
@@ -147,6 +159,7 @@ function TournamentCard({ tournament, isAdmin }: { tournament: LobbyTournament; 
                 component="a"
                 href={`/tournaments/${tournament.id}`}
                 size="compact-sm"
+                flex="none"
                 variant={live ? 'filled' : 'default'}
                 color={live ? 'green' : undefined}
               >
@@ -172,7 +185,42 @@ function TournamentCard({ tournament, isAdmin }: { tournament: LobbyTournament; 
   );
 }
 
-export function Tournaments({ isAdmin }: { isAdmin: boolean }) {
+export type Arena = 'code' | 'vibe';
+
+/** One product tab: its mark, wordmark, a one-line pitch and how many tournaments are live. */
+function ArenaTab({ mark, word, tagline, live }: { mark: ReactNode; word: ReactNode; tagline: string; live: number }) {
+  const { t } = useTranslation();
+  return (
+    <span className={classes.arenaBody}>
+      <span className={classes.arenaMark}>{mark}</span>
+      <span className={classes.arenaText}>
+        <span className={classes.arenaTitle}>
+          <span>{word}Battle</span>
+          {live > 0 && (
+            <span className={classes.live}>
+              <span className={classes.liveDot} />
+              {t('Live')} · {live}
+            </span>
+          )}
+        </span>
+        <span className={classes.arenaTagline}>{tagline}</span>
+      </span>
+    </span>
+  );
+}
+
+/** The lobby's tournaments: two tabs, CodeBattle (default) and VibeBattle. */
+export function Tournaments({
+  isAdmin,
+  arena,
+  onArenaChange,
+  vibe,
+}: {
+  isAdmin: boolean;
+  arena: Arena;
+  onArenaChange: (arena: Arena) => void;
+  vibe: VibeLobby | null;
+}) {
   const { t } = useTranslation();
   const live = useLobbyStore((state) => state.liveTournaments);
   const upcoming = useLobbyStore((state) => state.seasonTournaments);
@@ -189,60 +237,86 @@ export function Tournaments({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <Stack gap="sm">
-      <Stack gap={4} align="center">
-        <Title order={3}>{t('Tournaments')}</Title>
-        <Group gap={4} justify="center">
-          <Button component="a" href="/tournaments#list" variant="subtle" size="compact-sm" leftSection={<IconHistory size={14} />}>
-            {t('History')}
-          </Button>
-          <Button component="a" href="/tournaments#my" variant="subtle" size="compact-sm" leftSection={<IconCalendarUser size={14} />}>
-            {t('My Tournaments')}
-          </Button>
-          <Button component="a" href="/tournaments#create" variant="subtle" size="compact-sm" leftSection={<IconPlus size={14} />}>
-            {t('Create')}
-          </Button>
-        </Group>
-      </Stack>
-      <Tabs defaultValue="season" keepMounted={false}>
-        <Tabs.List mb="sm">
-          <Tabs.Tab value="season">{t('Season tournaments')}</Tabs.Tab>
-          <Tabs.Tab
-            value="custom"
-            rightSection={customTournaments.length > 0 ? <Badge size="xs" variant="light">{customTournaments.length}</Badge> : undefined}
-          >
-            {t('Custom tournaments')}
+      <Tabs value={arena} onChange={(value) => value && onArenaChange(value as Arena)} variant="unstyled" keepMounted={false}>
+        <Tabs.List className={classes.arenaTabs}>
+          <Tabs.Tab value="code" className={classes.arenaTab} data-arena="code">
+            <ArenaTab
+              mark={<span className={classes.cbMark} dangerouslySetInnerHTML={{ __html: logo }} />}
+              word={<span className={classes.codeWord}>Code</span>}
+              tagline={t('Coding duels in real time: solve the task first.')}
+              live={live.filter(({ state }) => LIVE_STATES.includes(state)).length}
+            />
+          </Tabs.Tab>
+          <Tabs.Tab value="vibe" className={classes.arenaTab} data-arena="vibe">
+            <ArenaTab
+              mark={<VibeLogo height={26} />}
+              word={<span className={classes.vibeWord}>Vibe</span>}
+              tagline={t('Vibe-code a bot. Outplay the arena.')}
+              live={(vibe?.tournaments ?? []).filter(({ status }) => status === 'active').length}
+            />
           </Tabs.Tab>
         </Tabs.List>
-        <Tabs.Panel value="season">
-          {seasonTournaments.length === 0 ? (
-            <Card>
-              <Text c="dimmed" ta="center" py="md">
-                {t("Competition hasn't started yet. Check the schedule for upcoming tournaments.")}
-              </Text>
-            </Card>
-          ) : (
-            <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="sm">
-              {seasonTournaments.map((tournament) => (
-                <TournamentCard key={tournament.id} tournament={tournament} isAdmin={isAdmin} />
-              ))}
-            </SimpleGrid>
-          )}
-        </Tabs.Panel>
-        <Tabs.Panel value="custom">
-          {customTournaments.length === 0 ? (
-            <Card>
-              <Text c="dimmed" ta="center" py="md">{t('No open custom tournaments right now.')}</Text>
-              <Button component="a" href="/tournaments#create" variant="subtle" size="compact-sm" mx="auto">
-                {t('Create tournament')}
+
+        <Tabs.Panel value="code" pt="sm">
+          <Stack gap="sm">
+            <Group gap={4}>
+              <Button component="a" href="/tournaments#list" variant="subtle" size="compact-sm" leftSection={<IconHistory size={14} />}>
+                {t('History')}
               </Button>
-            </Card>
-          ) : (
-            <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="sm">
-              {customTournaments.map((tournament) => (
-                <TournamentCard key={tournament.id} tournament={tournament} isAdmin={isAdmin} />
-              ))}
-            </SimpleGrid>
-          )}
+              <Button component="a" href="/tournaments#my" variant="subtle" size="compact-sm" leftSection={<IconCalendarUser size={14} />}>
+                {t('My Tournaments')}
+              </Button>
+              <Button component="a" href="/tournaments#create" variant="subtle" size="compact-sm" leftSection={<IconPlus size={14} />}>
+                {t('Create')}
+              </Button>
+            </Group>
+            <Tabs defaultValue="season" keepMounted={false}>
+              <Tabs.List mb="sm">
+                <Tabs.Tab value="season">{t('Season tournaments')}</Tabs.Tab>
+                <Tabs.Tab
+                  value="custom"
+                  rightSection={customTournaments.length > 0 ? <Badge size="xs" variant="light">{customTournaments.length}</Badge> : undefined}
+                >
+                  {t('Custom tournaments')}
+                </Tabs.Tab>
+              </Tabs.List>
+              <Tabs.Panel value="season">
+                {seasonTournaments.length === 0 ? (
+                  <Card>
+                    <Text c="dimmed" ta="center" py="md">
+                      {t("Competition hasn't started yet. Check the schedule for upcoming tournaments.")}
+                    </Text>
+                  </Card>
+                ) : (
+                  <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="sm">
+                    {seasonTournaments.map((tournament) => (
+                      <TournamentCard key={tournament.id} tournament={tournament} isAdmin={isAdmin} />
+                    ))}
+                  </SimpleGrid>
+                )}
+              </Tabs.Panel>
+              <Tabs.Panel value="custom">
+                {customTournaments.length === 0 ? (
+                  <Card>
+                    <Text c="dimmed" ta="center" py="md">{t('No open custom tournaments right now.')}</Text>
+                    <Button component="a" href="/tournaments#create" variant="subtle" size="compact-sm" mx="auto">
+                      {t('Create tournament')}
+                    </Button>
+                  </Card>
+                ) : (
+                  <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="sm">
+                    {customTournaments.map((tournament) => (
+                      <TournamentCard key={tournament.id} tournament={tournament} isAdmin={isAdmin} />
+                    ))}
+                  </SimpleGrid>
+                )}
+              </Tabs.Panel>
+            </Tabs>
+          </Stack>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="vibe" pt="sm">
+          <VibeTournaments vibe={vibe} />
         </Tabs.Panel>
       </Tabs>
     </Stack>

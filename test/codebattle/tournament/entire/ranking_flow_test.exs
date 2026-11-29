@@ -665,7 +665,7 @@ defmodule Codebattle.Tournament.Entire.RankingFlowTest do
   end
 
   defp grade_points("open", _entry), do: 0
-  defp grade_points(_grade, %{wins_count: wins, score: score}) when wins <= 0 or score <= 0, do: 0
+  defp grade_points(_grade, %{score: score}) when score <= 0, do: 0
   defp grade_points("pro", %{place: place}), do: Enum.at(@pro_points, place - 1, 2)
 
   # PERCENTILE_CONT(0.25) with linear interpolation, plus the range of the times.

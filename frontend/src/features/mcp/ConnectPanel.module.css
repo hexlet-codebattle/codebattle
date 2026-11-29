@@ -1,0 +1,73 @@
+.panel {
+  margin-top: 24px;
+}
+
+.linkBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border: 1px dashed color-mix(in srgb, var(--mantine-color-teal-6) 45%, var(--cb-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mantine-color-teal-6) 5%, var(--cb-panel));
+}
+
+.linkBox[data-ready] {
+  border-style: solid;
+  border-color: var(--mantine-color-teal-6);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mantine-color-teal-6) 12%, transparent);
+}
+
+.linkText {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.linkValue {
+  flex: 1 1 100%;
+  padding: 8px 8px 8px 14px;
+  border-radius: 10px;
+  background: var(--cb-sunken);
+}
+
+.linkValue code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.tabs {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.snippet {
+  position: relative;
+}
+
+.snippet pre {
+  padding-right: 90px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.snippet[data-placeholder] pre {
+  opacity: 0.55;
+}
+
+.snippetCopy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}

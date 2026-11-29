@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { AppShell, Badge, Box, Button, Container, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core';
 import {
   IconBrandDiscord,
@@ -30,6 +31,7 @@ import { FeedbackModal } from '@/features/feedback/FeedbackModal';
 import { FeedbackAffix } from '@/features/feedback/FeedbackAffix';
 import { DeployBanner } from '@/features/main/DeployBanner';
 import { useActiveGame } from '@/features/main/store';
+import { VibeLogo } from '@/features/vibe/VibeLogo';
 import { MatchStartedAlert } from '@/features/tournament/components/MatchStartedAlert';
 import { CookieNotice } from '@/features/privacy/CookieNotice';
 import { useMainChannel } from '@/features/main/useMainChannel';
@@ -45,9 +47,33 @@ const REPO_URL = 'https://github.com/hexlet-codebattle/codebattle';
 
 const csrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
+/** VibeBattle pages (/vibebattle, /vibe/...) carry their own mark in the header. */
+const isVibePage = (url: string) => /^\/vibe(battle)?(\/|\?|$)/.test(url);
+
+function VibeBrand() {
+  const { t } = useTranslation();
+  return (
+    <a href="/" className={classes.brand} aria-label="VibeBattle · Codebattle">
+      <span className={classes.logo}>
+        <VibeLogo height={30} />
+      </span>
+      <Stack gap={0} className={classes.brandText} visibleFrom="lg">
+        <Text size="sm" fw={800} c="bright" ff="heading" lh={1.2}>
+          <span className={classes.vibeWord}>Vibe</span>Battle
+        </Text>
+        <Text size="xs" c="dimmed" ff="heading" lh={1.2}>
+          {t('by Hexlet Codebattle')}
+        </Text>
+      </Stack>
+    </a>
+  );
+}
+
 /** Logo plus "Hexlet Codebattle / by Hexlet's community" (and collab logos), as in the legacy header. */
 function Brand() {
   const { branding } = useSharedProps();
+  const { url } = usePage();
+  if (isVibePage(url)) return <VibeBrand />;
   const titleFirst = branding.logo_title_position === 'left';
 
   const title = branding.logo_title && (

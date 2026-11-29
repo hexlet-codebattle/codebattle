@@ -1,0 +1,173 @@
+.page {
+  --vibe: var(--mantine-color-grape-6);
+
+  display: grid;
+  gap: 1rem;
+  padding: 1rem 0 2.5rem;
+}
+
+.header {
+  display: grid;
+  gap: 4px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.back:hover {
+  color: var(--vibe);
+  text-decoration: none;
+}
+
+.title {
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+  letter-spacing: -0.03em;
+}
+
+.panel {
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--vibe) 25%, var(--cb-border));
+  border-radius: 14px;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--vibe) 8%, transparent), transparent 60%),
+    var(--cb-panel);
+}
+
+.standings {
+  display: grid;
+  gap: 4px;
+}
+
+.standing {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 10px;
+}
+
+.standing[data-mine] {
+  background: color-mix(in srgb, var(--vibe) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--vibe);
+}
+
+.rank {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--mantine-color-dimmed);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.rank[data-rank='1'] { background: #fcc419; color: #3d2c00; }
+.rank[data-rank='2'] { background: #ced4da; color: #212529; }
+.rank[data-rank='3'] { background: #e8a46b; color: #3b1e00; }
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name[data-bot] {
+  color: var(--mantine-color-dimmed);
+  font-weight: 500;
+}
+
+.points {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.games {
+  display: grid;
+  gap: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.game {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: background 120ms, border-color 120ms;
+}
+
+.game:hover:not(:disabled) {
+  background: var(--cb-sunken);
+}
+
+.game[data-active] {
+  border-color: var(--vibe);
+  background: color-mix(in srgb, var(--vibe) 10%, transparent);
+}
+
+.game:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.gameNumber {
+  font-family: var(--mantine-font-family-monospace);
+  font-weight: 800;
+  color: var(--vibe);
+}
+
+.gameBody {
+  display: grid;
+  min-width: 0;
+}
+
+.gameResult {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.myPlace {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vibe) 14%, transparent);
+  color: var(--vibe);
+  font-size: 11px;
+}
+
+/* Finishing order of the game, one dot per seat color. */
+.order {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.seatDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--seat);
+}

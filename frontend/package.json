@@ -42,6 +42,7 @@
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "swagger-ui-dist": "^5.35.0",
+    "three": "^0.187.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
@@ -49,6 +50,7 @@
     "@types/phoenix": "^1.6.8",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "gettext-parser": "^10.0.0",
     "oxlint": "^1.93.0",

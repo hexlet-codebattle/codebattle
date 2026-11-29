@@ -1,6 +1,6 @@
 # Codebattle MCP
 
-The Streamable HTTP endpoint is `/mcp`. There are 26 tools covering the Public API's
+The Streamable HTTP endpoint is `/mcp`. There are 34 tools covering the Public API's
 JSON operations, the event leaderboard and a snapshot of the event stream's state.
 The transport uses `hermes_mcp` 0.14.1 and negotiates the protocol versions supported
 by that SDK. There is no standalone GET event stream on `/mcp`.
@@ -12,7 +12,9 @@ by that SDK. There is no standalone GET event stream on `/mcp`.
 | `read` | `get_me`, `get_active_game`, `list_my_games`, `list_my_tournaments`, `list_invites`, `list_tasks`, `list_live_games`, `list_online_users` |
 | `read` | `list_tournament_schedule`, `list_live_tournaments`, `get_tournament`, `get_tournament_ranking`, `get_event_leaderboard`, `get_my_state` |
 | `games:write` | `create_game`, `join_game`, `cancel_game`, `create_invite`, `accept_invite`, `cancel_invite`, `join_tournament`, `leave_tournament` |
-| `tournaments:write` | `create_tournament`, `update_tournament`, `start_tournament`, `cancel_tournament` |
+| `vibe:write` | `submit_vibe_bot`, `run_vibe_practice`, `enter_vibe_tournament` |
+| `read` | `list_vibe_tournaments`, `get_vibe_tournament`, `get_vibe_match`, `get_vibe_standings` |
+| `tournaments:write` | `create_vibe_tournament`, `create_tournament`, `update_tournament`, `start_tournament`, `cancel_tournament` |
 
 Arguments use the Public API field names, including `id` for a path parameter.
 Descriptions, parameter schemas and scopes for the versioned JSON API are derived
@@ -35,6 +37,29 @@ Hermes' shared server process, with credentials revalidated after the wait.
 
 ## Connect
 
+There are three ways in, from simplest to most standard:
+
+1. **Personal link (ChatGPT and other clients without OAuth).** Settings → Connected
+   applications → **Connect ChatGPT → Get link** shows `https://<host>/mcp/k/cbp_...` once.
+   In ChatGPT open Settings → Apps & Connectors → Create, paste the link and choose
+   "No authentication". It is a personal API token of kind `mcp_link` with every scope the
+   account may grant. Its 90-day expiry slides forward on use (checked at most every five
+   minutes), so an active connection never breaks and an abandoned one dies. Links are listed
+   and disconnected next to OAuth applications, not among API tokens. The link is a bearer
+   secret: anyone holding it acts as the user. The token is cut from the path before request
+   logging (`CodebattleWeb.Plugs.McpLink`); a dead link gets a plain 401 without an OAuth
+   challenge, so "No authentication" clients do not wander into discovery.
+2. **Personal API token as a header (agents, CLIs).** Send
+   `Authorization: Bearer cbp_...` to `/mcp`. The token's scopes apply. Examples:
+   Codex `config.toml`: `url = "https://<host>/mcp"`, `bearer_token_env_var = "CODEBATTLE_TOKEN"`;
+   Claude Code: `claude mcp add --transport http codebattle https://<host>/mcp --header "Authorization: Bearer $CODEBATTLE_TOKEN"`.
+3. **OAuth (described below)** for clients that support MCP authorization; nothing to copy.
+
+MCP sessions are bound to the credential (OAuth connection or token), and writes are
+audited against it (`api_token_id` or `oauth_connection_id`).
+
+### OAuth
+
 Add `https://<your-codebattle-host>/mcp` to an MCP client that supports OAuth
 discovery, dynamic registration and public clients with PKCE. The client opens
 Codebattle in the browser. Sign in using your existing account, review the
@@ -44,7 +69,8 @@ No personal API token or client secret needs to be copied.
 Existing `read` connections keep their original permissions. Refresh the client's
 tool list (or reconnect) to discover the new tools. To create games/invites or join
 tournaments, request `read games:write`; for tournament management request
-`read games:write tournaments:write` and approve the new OAuth request. Merely
+`read games:write tournaments:write` and approve the new OAuth request. For VibeBattle
+submissions and practice, request `read vibe:write`. Merely
 refreshing a token never expands its scopes. If a tool needs additional permission,
 the endpoint responds with HTTP 403 and an OAuth `insufficient_scope` challenge
 identifying the required scope, so clients supporting step-up can ask for consent.
@@ -55,6 +81,19 @@ Review and disconnect applications at **Settings → Connected applications**.
 Signing out of the website leaves those connections active. Disconnecting,
 changing/resetting the password, archiving or banning the account blocks access.
 Scopes never replace the application's normal ownership/role checks.
+
+### Local VibeBattle
+
+Start the Rust runner with `mise -C ~/Projects/vibebattle run start`. From this checkout,
+run `make vibe-demo` once (it creates the demo tournaments) and start the server as usual.
+In development Codebattle connects to the runner at `http://host.containers.internal:4007`
+with the fixed local token `vibebattle-local-development-token` (see `config/dev.exs`), and
+new local accounts may approve VibeBattle write access. Sign in, create your
+personal link at <http://localhost:4000/mcp#connect> and add it to your assistant.
+
+A native MCP client can connect directly to the local address. For ChatGPT, use a
+[Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+or a reachable HTTPS deployment with the matching canonical OAuth URL.
 
 ## OAuth profile
 
@@ -76,7 +115,7 @@ Scopes never replace the application's normal ownership/role checks.
   `refresh_token`. There is no client secret or HTTP Basic authentication.
 - Revocation: `POST /oauth/revoke`, form encoded `client_id` and `token`.
 - MCP requests: `Authorization: Bearer <access_token>` on every request.
-  Website cookies and personal `cbp_` tokens are not accepted as MCP credentials.
+  Personal `cbp_` tokens are also accepted (see Connect). Website cookies are not.
 
 The authorization layer implements this restricted profile directly using Ecto,
 Phoenix's signed envelopes/CSRF protection and Plug's constant-time comparison.

@@ -100,3 +100,11 @@
     animation: none;
   }
 }
+
+/* "Vibe" in the VibeBattle gradient, on VibeBattle pages. */
+.vibeWord {
+  background: linear-gradient(100deg, var(--mantine-color-grape-6), var(--mantine-color-cyan-5));
+  background-clip: text;
+  color: transparent;
+}
+

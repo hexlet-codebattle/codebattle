@@ -20,7 +20,7 @@ defmodule Codebattle.Mcp.Oauth do
   @access_ttl 900
   @refresh_ttl 30 * 86_400
   @code_ttl 120
-  @scopes ~w(read games:write tournaments:write offline_access)
+  @scopes ~w(read games:write tournaments:write vibe:write offline_access)
 
   def issuer, do: CodebattleWeb.Endpoint.url()
   def resource, do: issuer() <> "/mcp"
@@ -168,6 +168,21 @@ defmodule Codebattle.Mcp.Oauth do
   end
 
   def connection_auth(_id, _user_id, _scopes), do: {:error, :invalid_token}
+
+  @doc """
+  Recheck the identity the MCP transport put into Hermes' assigns: either an OAuth
+  connection or a personal API token (`Authorization: Bearer cbp_...`).
+  """
+  def identity_auth(%{mcp_api_token_id: id, mcp_user_id: user_id}) when is_binary(id) do
+    case UserApiToken.get_active_by_id(id, user_id) do
+      nil -> {:error, :invalid_token}
+      token -> {:ok, %{user: token.user, connection: nil, api_token: token, scopes: token.scopes}}
+    end
+  end
+
+  def identity_auth(assigns) do
+    connection_auth(assigns[:mcp_connection_id], assigns[:mcp_user_id], assigns[:mcp_scopes])
+  end
 
   # RFC 7009: unknown tokens receive the same response as revoked tokens.
   # Public clients must identify themselves; possession of the token is required.

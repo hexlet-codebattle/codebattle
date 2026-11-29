@@ -42,6 +42,7 @@ defmodule CodebattleWeb.LayoutView do
          {"Events", "/admin/events", "EV"},
          {"Tournaments", "/admin/tournaments", "TR"},
          {"Seasons", "/admin/seasons", "SE"},
+         {"VibeBattle", "/admin/vibe", "VB"},
          {"Online games", "/admin/games", "OG"},
          {"Duplicate tournament", "/admin/tournament_duplicator", "DT"}
        ]},

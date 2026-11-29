@@ -262,6 +262,28 @@ defmodule CodebattleWeb.Api.V1.SettingsController do
     end
   end
 
+  def create_mcp_link(conn, params) do
+    name =
+      if is_binary(params["name"]) and String.trim(params["name"]) != "", do: String.trim(params["name"]), else: "ChatGPT"
+
+    case UserApiToken.create_mcp_link(conn.assigns.current_user, name) do
+      {:ok, record, token} ->
+        conn
+        |> put_status(:created)
+        |> json(%{mcp_link: present_api_token(record), url: mcp_link_url(token)})
+
+      {:error, reason} when is_atom(reason) ->
+        conn |> put_status(:unprocessable_entity) |> json(%{errors: %{base: [to_string(reason)]}})
+
+      {:error, _changeset} ->
+        conn |> put_status(:unprocessable_entity) |> json(%{errors: %{base: ["invalid"]}})
+    end
+  end
+
+  def mcp_link_url(token), do: CodebattleWeb.Endpoint.url() <> "/mcp/k/" <> token
+
+  def present_mcp_links(user_id), do: user_id |> UserApiToken.list_active("mcp_link") |> Enum.map(&present_api_token/1)
+
   def delete_api_token(conn, %{"id" => id}) do
     case UserApiToken.revoke_for_user(conn.assigns.current_user.id, id) do
       {:ok, _token} -> json(conn, %{status: "ok"})

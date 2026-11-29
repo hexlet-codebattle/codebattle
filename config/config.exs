@@ -39,7 +39,7 @@ config :codebattle, Oban,
   # `bot_detection` is intentionally low-concurrency: the analysis is CPU-bound
   # (telemetry aggregation + code parsing) and runs after every finished game,
   # so we cap parallelism to keep the box responsive under bursts.
-  queues: [default: 40, bot_detection: 2],
+  queues: [default: 40, bot_detection: 2, vibe: 8],
   # Keep a day of finished jobs for the /admin/oban dashboard, then delete them.
   pruner: [max_age: {1, :day}],
   # Re-queue jobs left `executing` by a node that died or was stopped mid-job
@@ -50,7 +50,8 @@ config :codebattle, Oban,
   crontab: [
     {"17 3 * * *", Codebattle.Workers.UserSessionPurgeWorker},
     {"22 3 * * *", Codebattle.Workers.McpOauthPurgeWorker},
-    {"27 3 * * *", Codebattle.Workers.OnboardingPurgeWorker}
+    {"27 3 * * *", Codebattle.Workers.OnboardingPurgeWorker},
+    {"0 * * * *", Codebattle.Vibe.Scheduler}
   ]
 
 # Shared across game/tournament IDs and guest sessions, per client IP (IPv6 /64).

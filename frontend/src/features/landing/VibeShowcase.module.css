@@ -1,0 +1,115 @@
+.showcase {
+  --vibe: var(--mantine-color-grape-6);
+  --vibe-2: var(--mantine-color-cyan-5);
+
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+  margin: 8px 0 24px;
+  padding: clamp(20px, 4vw, 40px);
+  border: 1px solid color-mix(in srgb, var(--vibe) 30%, var(--cb-border));
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--vibe) 14%, transparent), transparent 55%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--vibe-2) 12%, transparent), transparent 55%),
+    var(--cb-panel);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--cb-text-strong);
+}
+
+/* "Vibe" in the logo gradient, "Battle" in the text colour, like the Codebattle wordmark above. */
+.wordmark {
+  font-family: var(--cb-font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 6px;
+  color: var(--cb-text-strong);
+
+  & > span {
+    background: linear-gradient(100deg, var(--vibe), var(--vibe-2));
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.eyebrow {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vibe);
+}
+
+.title {
+  font-size: clamp(30px, 4.5vw, 48px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid var(--cb-border);
+  border-radius: 999px;
+  background: var(--cb-panel);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+
+.step {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--cb-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--cb-panel);
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--vibe), var(--vibe-2));
+  color: #fff;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 800;
+}
+
+.prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px dashed color-mix(in srgb, var(--vibe) 45%, var(--cb-border));
+  border-radius: var(--mantine-radius-md);
+  background: color-mix(in srgb, var(--vibe) 5%, transparent);
+}
+
+.accent {
+  color: var(--vibe);
+}

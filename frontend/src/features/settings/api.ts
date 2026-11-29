@@ -62,6 +62,14 @@ export interface OauthConnection {
   inserted_at: string;
 }
 
+/** Personal MCP link (`/mcp/k/<token>`): an API token whose expiry slides forward on use. */
+export type McpLink = ApiToken;
+
+export const createMcpLink = (name = 'ChatGPT') =>
+  request<{ mcp_link: McpLink; url: string }>('POST', '/api/v1/settings/mcp_links', { name });
+
+export const revokeMcpLink = (id: string) => request<{ status: 'ok' }>('DELETE', `/api/v1/settings/mcp_links/${id}`);
+
 export const disconnectApplication = (id: string) => request<{ status: 'ok' }>('DELETE', `/api/v1/settings/connections/${id}`);
 
 /** Server validation errors: field → messages. */

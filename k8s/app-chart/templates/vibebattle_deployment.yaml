@@ -1,0 +1,83 @@
+{{- if .Values.vibebattle.enabled -}}
+# VibeBattle runner: a stateless HTTP service that plays one Python bot match per request and
+# returns the result plus the .vibe replay. Codebattle reaches it through the Service below.
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: vibebattle
+spec:
+  replicas: {{ .Values.vibebattle.replicaCount }}
+  selector:
+    matchLabels:
+      app: vibebattle
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: vibebattle
+      annotations:
+        codebattle.io/rollout-revision: "{{ .Release.Revision }}"
+    spec:
+      {{- with .Values.vibebattle.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.vibebattle.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.vibebattle.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      # A match runs for at most a minute; let in-flight ones finish on rollout.
+      terminationGracePeriodSeconds: {{ .Values.vibebattle.terminationGracePeriodSeconds }}
+      containers:
+        - name: vibebattle
+          image: "{{ .Values.registry }}/{{ .Values.vibebattle.image.repository }}:{{ .Values.vibebattle.image.tag }}"
+          imagePullPolicy: {{ .Values.vibebattle.image.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: VIBE_BIND
+              value: "0.0.0.0:4007"
+            - name: VIBE_MATCH_SLOTS
+              value: {{ .Values.vibebattle.matchSlots | quote }}
+            - name: VIBE_RUNNER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.vibebattle.tokenSecret.name }}
+                  key: {{ .Values.vibebattle.tokenSecret.key }}
+          ports:
+            - name: http
+              containerPort: 4007
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.vibebattle.resources | nindent 12 }}
+{{- end }}

@@ -303,12 +303,112 @@ defmodule CodebattleWeb.Mcp.OauthControllerTest do
     assert get_resp_header(conn, "cache-control") == ["no-store"]
   end
 
-  test "MCP rejects browser cookies and API tokens and advertises discovery", context do
+  test "MCP rejects browser cookies and advertises discovery", context do
     conn = context.conn |> log_in_user(context.user) |> post("/mcp", %{jsonrpc: "2.0", id: 1, method: "initialize"})
     assert json_response(conn, 401)
     assert hd(get_resp_header(conn, "www-authenticate")) =~ "resource_metadata="
-    {:ok, _, personal} = Codebattle.UserApiToken.create(context.user, %{name: "test"})
-    assert context.conn |> initialize(personal) |> json_response(401)
+  end
+
+  test "MCP accepts personal API tokens with their scopes and binds sessions to them", context do
+    {:ok, record, personal} = Codebattle.UserApiToken.create(context.user, %{name: "test"})
+    initialized = initialize(context.conn, personal)
+    assert %{"result" => %{"serverInfo" => %{"name" => "Codebattle"}}} = json_response(initialized, 200)
+    [session] = get_resp_header(initialized, "mcp-session-id")
+
+    assert context.conn
+           |> rpc(personal, %{jsonrpc: "2.0", method: "notifications/initialized"}, session)
+           |> response(202)
+
+    call = fn token, id, name ->
+      rpc(
+        context.conn,
+        token,
+        %{jsonrpc: "2.0", id: id, method: "tools/call", params: %{name: name, arguments: %{}}},
+        session
+      )
+    end
+
+    assert %{"result" => %{"content" => [%{"text" => text}]}} = json_response(call.(personal, 2, "get_me"), 200)
+    assert Jason.decode!(text)["user"]["id"] == context.user.id
+
+    assert personal |> call.(3, "create_game") |> json_response(403) == %{"error" => "insufficient_scope"}
+
+    {:ok, _, other} = Codebattle.UserApiToken.create(context.user, %{name: "other"})
+    assert other |> call.(4, "get_me") |> response(404) == ""
+
+    {:ok, _} = Codebattle.UserApiToken.revoke_for_user(context.user.id, record.id)
+    assert personal |> call.(5, "get_me") |> json_response(401)
+  end
+
+  test "settings create personal MCP links listed apart from API tokens, with sliding expiry", context do
+    conn = context.conn |> log_in_user(context.user) |> post("/api/v1/settings/mcp_links", %{})
+
+    assert %{"mcp_link" => %{"id" => id, "name" => "ChatGPT", "scopes" => scopes}, "url" => url} =
+             json_response(conn, 201)
+
+    assert "vibe:write" in scopes and "games:write" in scopes
+    assert "/mcp/k/cbp_" <> _ = URI.parse(url).path
+
+    assert [%{id: ^id}] = Codebattle.UserApiToken.list_active(context.user.id, "mcp_link")
+    assert Codebattle.UserApiToken.list_active(context.user.id) == []
+
+    # Used after a while: the expiry moves forward again; plain API tokens keep theirs.
+    {:ok, api, api_raw} = Codebattle.UserApiToken.create(context.user, %{name: "bot", expires_in_days: 30})
+    past = DateTime.add(DateTime.utc_now(:second), -10, :day)
+
+    Codebattle.Repo.update_all(Codebattle.UserApiToken,
+      set: [last_used_at: past, expires_at: DateTime.add(past, 30, :day)]
+    )
+
+    "/mcp/k/" <> link_raw = URI.parse(url).path
+    link = Codebattle.UserApiToken.get_active_by_token(link_raw)
+    assert DateTime.diff(link.expires_at, DateTime.utc_now(), :day) >= 89
+    assert Codebattle.UserApiToken.get_active_by_token(api_raw).expires_at == DateTime.add(past, 30, :day)
+    assert api.kind == "api"
+
+    assert context.conn |> log_in_user(context.user) |> delete("/api/v1/settings/mcp_links/#{id}") |> json_response(200)
+    assert Codebattle.UserApiToken.get_active_by_token(link_raw) == nil
+  end
+
+  test "a personal MCP link authenticates without headers and keeps the token out of logs", context do
+    {:ok, record, personal} = Codebattle.UserApiToken.create(context.user, %{name: "ChatGPT"})
+
+    link_rpc = fn body, session ->
+      conn =
+        context.conn
+        |> put_req_header("content-type", "application/json")
+        |> put_req_header("accept", "application/json, text/event-stream")
+
+      conn = if session, do: put_req_header(conn, "mcp-session-id", session), else: conn
+      post(conn, "/mcp/k/" <> personal, body)
+    end
+
+    {initialized, log} =
+      ExUnit.CaptureLog.with_log(fn ->
+        link_rpc.(
+          %{
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: %{protocolVersion: "2025-03-26", capabilities: %{}, clientInfo: %{name: "test", version: "1"}}
+          },
+          nil
+        )
+      end)
+
+    assert %{"result" => %{"serverInfo" => %{"name" => "Codebattle"}}} = json_response(initialized, 200)
+    refute log =~ personal
+    [session] = get_resp_header(initialized, "mcp-session-id")
+    assert %{jsonrpc: "2.0", method: "notifications/initialized"} |> link_rpc.(session) |> response(202)
+
+    result = link_rpc.(%{jsonrpc: "2.0", id: 2, method: "tools/call", params: %{name: "get_me", arguments: %{}}}, session)
+    assert %{"result" => %{"content" => [%{"text" => text}]}} = json_response(result, 200)
+    assert Jason.decode!(text)["user"]["id"] == context.user.id
+
+    {:ok, _} = Codebattle.UserApiToken.revoke_for_user(context.user.id, record.id)
+    revoked = link_rpc.(%{jsonrpc: "2.0", id: 3, method: "tools/list"}, session)
+    assert json_response(revoked, 401)
+    assert get_resp_header(revoked, "www-authenticate") == []
   end
 
   test "MCP authenticates each request and binds sessions to connections", context do
@@ -343,6 +443,42 @@ defmodule CodebattleWeb.Mcp.OauthControllerTest do
     assert context.conn
            |> rpc(tokens.access_token, %{jsonrpc: "2.0", id: 4, method: "tools/list"}, session)
            |> json_response(401)
+  end
+
+  test "an ended or unknown session answers 404 so the client starts a new one", context do
+    {:ok, _, personal} = Codebattle.UserApiToken.create(context.user, %{name: "test"})
+    call = %{jsonrpc: "2.0", id: 2, method: "tools/call", params: %{name: "get_me", arguments: %{}}}
+
+    open_session = fn ->
+      [session] = context.conn |> initialize(personal) |> get_resp_header("mcp-session-id")
+
+      assert context.conn
+             |> rpc(personal, %{jsonrpc: "2.0", method: "notifications/initialized"}, session)
+             |> response(202)
+
+      assert context.conn |> rpc(personal, call, session) |> json_response(200)
+      session
+    end
+
+    # The client ends the session.
+    session = open_session.()
+
+    assert context.conn
+           |> put_req_header("authorization", "Bearer " <> personal)
+           |> put_req_header("mcp-session-id", session)
+           |> delete("/mcp")
+           |> response(200)
+
+    assert context.conn |> rpc(personal, call, session) |> response(404) == ""
+
+    # The server forgot it (restart, idle expiry).
+    session = open_session.()
+    {:ok, {_principal, inner}} = Phoenix.Token.verify(CodebattleWeb.Endpoint, "mcp-transport-session", session)
+    :ok = Hermes.Server.Session.Supervisor.close_session(Hermes.Server.Registry, Codebattle.Mcp.Server, inner)
+    assert context.conn |> rpc(personal, call, session) |> response(404) == ""
+
+    # A fresh initialize works again right away.
+    assert %{"result" => %{"serverInfo" => _}} = context.conn |> initialize(personal) |> json_response(200)
   end
 
   test "untrusted browser origins cannot call MCP", context do

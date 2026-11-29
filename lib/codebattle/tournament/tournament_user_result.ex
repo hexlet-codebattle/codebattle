@@ -281,7 +281,8 @@ defmodule Codebattle.Tournament.TournamentUserResult do
 
   defp upsert_cheater_results(_tournament), do: :ok
 
-  defp grade_points(_grade, _place, %{wins_count: wins_count, score: score}) when wins_count <= 0 or score <= 0, do: 0
+  # Joined but earned nothing → no points. Partial solves count: losing every game still earns place points.
+  defp grade_points(_grade, _place, %{score: score}) when score <= 0, do: 0
 
   defp grade_points("rookie", place, _row) when place <= 3, do: Enum.at([8, 4, 2], place - 1)
   defp grade_points("challenger", place, _row) when place <= 4, do: Enum.at([16, 8, 4, 2], place - 1)

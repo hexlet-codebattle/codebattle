@@ -606,7 +606,7 @@ defmodule Codebattle.Tournament.TournamenResultTest do
              ] = user_results
     end
 
-    test "graded tournaments do not award points to users without wins or score" do
+    test "graded tournaments award points for partial score but not for zero score" do
       tournament =
         insert(:tournament,
           type: "swiss",
@@ -670,7 +670,7 @@ defmodule Codebattle.Tournament.TournamenResultTest do
 
       assert [
                %{user_id: winner_id, place: 1, points: 8, score: 100, wins_count: 1},
-               %{user_id: no_wins_id, place: 2, points: 0, score: 60, wins_count: 0},
+               %{user_id: no_wins_id, place: 2, points: 4, score: 60, wins_count: 0},
                %{user_id: no_score_id, place: 3, points: 0, score: 0, wins_count: 1}
              ] =
                TournamentUserResult

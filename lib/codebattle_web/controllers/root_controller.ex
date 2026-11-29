@@ -81,7 +81,8 @@ defmodule CodebattleWeb.RootController do
       "season_tournaments" => season_tournaments,
       "completed_games" => [],
       "leaderboard_users" => [],
-      "opponent" => opponent(params)
+      "opponent" => opponent(params),
+      "vibe" => Codebattle.Vibe.Context.lobby_data(current_user.id)
     })
   end
 

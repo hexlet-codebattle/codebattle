@@ -110,7 +110,8 @@ defmodule CodebattleWeb.Mcp.ToolsTest do
   test "lists schemas, scopes and write annotations even for a read-only connection", %{conn: conn, user: user} do
     client = open_client(conn, user, ["read"])
     assert %{"result" => %{"tools" => tools}} = conn |> rpc(client, "tools/list", %{}) |> json_response(200)
-    assert length(tools) == 26
+    assert length(tools) == 34
+    assert Enum.any?(tools, &(&1["name"] == "submit_vibe_bot"))
     create = Enum.find(tools, &(&1["name"] == "create_game"))
     assert create["inputSchema"]["required"] == ["opponent"]
     assert create["inputSchema"]["properties"]["timeout_seconds"]["maximum"] == 3600
@@ -260,7 +261,7 @@ defmodule CodebattleWeb.Mcp.ToolsTest do
   end
 
   test "write kill switch blocks each mutation while reads and discovery still work", %{conn: conn, user: user} do
-    client = open_client(conn, user)
+    client = open_client(conn, user, ["read", "games:write", "tournaments:write", "vibe:write"])
     FunWithFlags.enable(:public_api_writes_disabled)
     on_exit(fn -> FunWithFlags.disable(:public_api_writes_disabled) end)
 

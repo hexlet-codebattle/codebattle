@@ -6,6 +6,8 @@ defmodule CodebattleWeb.Router do
   import Phoenix.LiveDashboard.Router
 
   alias CodebattleWeb.Admin.TournamentDuplicatorController
+  alias CodebattleWeb.Live.Admin.Vibe.TaskFormView
+  alias CodebattleWeb.Live.Admin.Vibe.TournamentFormView
   alias CodebattleWeb.Plugs.AdminOnly
   alias CodebattleWeb.Plugs.AnonymousRateLimit
   alias CodebattleWeb.Plugs.AssignCurrentUser
@@ -177,6 +179,11 @@ defmodule CodebattleWeb.Router do
       live("/seasons/:id/edit", CodebattleWeb.Live.Admin.Season.EditView, :edit)
       live("/seasons/:id", CodebattleWeb.Live.Admin.Season.ShowView, :show)
       live("/tournaments", CodebattleWeb.Live.Admin.TournamentIndexView, :index)
+      live("/vibe", CodebattleWeb.Live.Admin.Vibe.IndexView, :index)
+      live("/vibe/tournaments/new", TournamentFormView, :new)
+      live("/vibe/tournaments/:id/edit", TournamentFormView, :edit)
+      live("/vibe/tasks/new", TaskFormView, :new)
+      live("/vibe/tasks/:id/edit", TaskFormView, :edit)
     end
 
     post("/feedback/:id/reply", CodebattleWeb.FeedbackController, :reply)
@@ -254,6 +261,15 @@ defmodule CodebattleWeb.Router do
     post("/tournaments/:id/join", TournamentController, :join)
     post("/tournaments/:id/leave", TournamentController, :leave)
 
+    get("/vibe/tournaments", VibeController, :index)
+    post("/vibe/tournaments", VibeController, :create)
+    get("/vibe/tournaments/:id", VibeController, :show)
+    post("/vibe/tournaments/:id/submissions", VibeController, :submit)
+    post("/vibe/tournaments/:id/practice", VibeController, :practice)
+    post("/vibe/tournaments/:id/entry", VibeController, :enter)
+    get("/vibe/matches/:id", VibeController, :match)
+    get("/vibe/tournaments/:id/standings", VibeController, :standings)
+
     get("/tasks", TaskController, :index)
 
     get("/games/live", GameController, :live)
@@ -297,6 +313,12 @@ defmodule CodebattleWeb.Router do
       resources("/reset_password", ResetPasswordController, only: [:create], singleton: true)
       resources("/session", SessionController, only: [:create], singleton: true)
       resources("/settings", SettingsController, only: [:show, :update], singleton: true)
+      post("/vibe/tournaments", VibeTournamentController, :create)
+      patch("/vibe/tournaments/:id", VibeTournamentController, :update)
+      post("/vibe/tournaments/:id/rounds", VibeTournamentController, :run_round)
+      post("/vibe/tournaments/:id/entry", VibeTournamentController, :enter)
+      post("/vibe/tournaments/:id/practice", VibeTournamentController, :practice)
+      post("/vibe/tournaments/:id/lifecycle/:action", VibeTournamentController, :lifecycle)
       patch("/settings/password", SettingsController, :update_password)
       patch("/settings/email", SettingsController, :update_email)
       delete("/settings/account", SettingsController, :archive_account)
@@ -305,6 +327,8 @@ defmodule CodebattleWeb.Router do
       get("/settings/api_tokens", SettingsController, :api_tokens)
       post("/settings/api_tokens", SettingsController, :create_api_token)
       delete("/settings/api_tokens/:id", SettingsController, :delete_api_token)
+      post("/settings/mcp_links", SettingsController, :create_mcp_link)
+      delete("/settings/mcp_links/:id", SettingsController, :delete_api_token)
       get("/settings/connections", SettingsController, :connections)
       delete("/settings/connections/:id", SettingsController, :delete_connection)
       resources("/tasks", TaskController, only: [:index, :show, :update])
@@ -348,6 +372,14 @@ defmodule CodebattleWeb.Router do
     get("/remind_password", SessionController, :remind_password)
 
     resources("/tournaments", TournamentController, only: [:index, :show, :edit])
+    get("/vibebattle", VibeTournamentController, :landing)
+    get("/vibebattle/image", VibeImageController, :landing, as: :vibe_image)
+    get("/vibe/tournaments/:id/image", VibeImageController, :tournament, as: :vibe_tournament_image)
+    get("/vibe/tournaments", VibeTournamentController, :index)
+    get("/vibe/tournaments/:id", VibeTournamentController, :show)
+    get("/vibe/matches/:id", VibeReplayController, :show)
+    get("/vibe/matches/:id/recording", VibeReplayController, :recording)
+    get("/vibe/matches/:id/timeline", VibeReplayController, :timeline)
 
     get("/schedule", TournamentsScheduleController, :index)
     get("/hall_of_fame", HallOfFameController, :index)

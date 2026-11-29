@@ -804,6 +804,379 @@
     }
   },
   "paths": {
+    "/vibe/tournaments": {
+      "get": {
+        "operationId": "list_vibe_tournaments",
+        "summary": "List Vibe tournaments",
+        "security": [
+          {
+            "bearerAuth": [
+              "read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vibe response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_vibe_tournament",
+        "summary": "Create a Vibe tournament (Snake Arena or Depot Dash)",
+        "security": [
+          {
+            "bearerAuth": [
+              "tournaments:write"
+            ]
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Vibe response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "title",
+                  "opens_at",
+                  "closes_at"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "opens_at": {
+                    "type": "string"
+                  },
+                  "closes_at": {
+                    "type": "string"
+                  },
+                  "interval_minutes": {
+                    "type": "integer"
+                  },
+                  "game": {
+                    "type": "string",
+                    "description": "Runner game slug of a task created in /admin/vibe (one task per game). Required unless task_id is given."
+                  },
+                  "task_id": {
+                    "type": "integer",
+                    "description": "Task to play; wins over `game`."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vibe/tournaments/{id}": {
+      "get": {
+        "operationId": "get_vibe_tournament",
+        "summary": "Read the description, rules, bot spec and submission status",
+        "security": [
+          {
+            "bearerAuth": [
+              "read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vibe response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/vibe/tournaments/{id}/submissions": {
+      "post": {
+        "operationId": "submit_vibe_bot",
+        "summary": "Save immutable Python source and queue sandbox validation",
+        "security": [
+          {
+            "bearerAuth": [
+              "vibe:write"
+            ]
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Vibe response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "source_code",
+                  "idempotency_key"
+                ],
+                "properties": {
+                  "source_code": {
+                    "type": "string"
+                  },
+                  "idempotency_key": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vibe/tournaments/{id}/practice": {
+      "post": {
+        "operationId": "run_vibe_practice",
+        "summary": "Queue a practice match",
+        "security": [
+          {
+            "bearerAuth": [
+              "vibe:write"
+            ]
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Vibe response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "submission_id"
+                ],
+                "properties": {
+                  "submission_id": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vibe/tournaments/{id}/entry": {
+      "post": {
+        "operationId": "enter_vibe_tournament",
+        "summary": "Select a validated submission for ranking",
+        "security": [
+          {
+            "bearerAuth": [
+              "vibe:write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vibe response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "submission_id"
+                ],
+                "properties": {
+                  "submission_id": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vibe/matches/{id}": {
+      "get": {
+        "operationId": "get_vibe_match",
+        "summary": "Read the match, diagnostics and replay link",
+        "security": [
+          {
+            "bearerAuth": [
+              "read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vibe response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "from_turn",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/vibe/tournaments/{id}/standings": {
+      "get": {
+        "operationId": "get_vibe_standings",
+        "summary": "Read the ranked standings",
+        "security": [
+          {
+            "bearerAuth": [
+              "read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vibe response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
     "/me": {
       "get": {
         "summary": "Current user",

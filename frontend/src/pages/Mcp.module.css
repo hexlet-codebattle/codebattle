@@ -57,15 +57,13 @@
 .feature { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .featureIcon { color: var(--mantine-color-teal-6); margin-bottom: 4px; }
 .feature p { line-height: 1.7; }
+.vibe { display: flex; align-items: center; gap: 20px; margin-bottom: 32px; padding: 24px 28px; border: 1px solid color-mix(in srgb, var(--mantine-color-grape-6) 35%, var(--cb-border)); border-radius: 16px; background: linear-gradient(120deg, color-mix(in srgb, var(--mantine-color-grape-6) 12%, transparent), transparent 70%), var(--cb-panel); }
+.vibe > div { flex: 1; min-width: 0; }
+.vibe > a { flex-shrink: 0; }
+.vibeIcon { flex-shrink: 0; color: var(--mantine-color-grape-6); }
+.tool { padding: 2px 8px; border-radius: 6px; background: var(--cb-sunken); font-family: var(--mantine-font-family-monospace); font-size: 11px; }
 .connect { padding: 32px; border: 1px solid var(--cb-border); border-radius: 16px; background: var(--cb-panel); scroll-margin-top: 90px; }
 .eyebrow { font-size: 10px; letter-spacing: 0.14em; font-weight: 700; color: var(--mantine-color-teal-6); }
-.serverUrl { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 26px 0 30px; padding: 16px 18px; border: 1px solid var(--cb-border); border-radius: 10px; background: color-mix(in srgb, var(--mantine-color-teal-6) 4%, var(--cb-panel)); }
-.urlContent { min-width: 0; }
-.urlContent code { display: block; font-family: var(--mantine-font-family-monospace); font-size: 15px; overflow-wrap: anywhere; margin-top: 4px; }
-.serverUrl button { flex-shrink: 0; }
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 0; margin: 0; list-style: none; }
-.step { display: flex; align-items: flex-start; gap: 12px; }
-.stepNumber { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--cb-border); border-radius: 50%; flex-shrink: 0; font-family: var(--mantine-font-family-monospace); font-size: 12px; color: var(--mantine-color-teal-6); }
 .permissions { display: flex; align-items: center; gap: 18px; padding: 30px 8px 0; }
 .permissions > svg { flex-shrink: 0; color: var(--mantine-color-teal-6); }
 .permissions > div { flex: 1; }
@@ -74,10 +72,10 @@
 @media (max-width: 48em) {
   .page { padding-top: 0; }
   .hero { grid-template-columns: 1fr; gap: 32px; padding-top: 16px; }
-  .features, .steps { grid-template-columns: 1fr; }
+  .features { grid-template-columns: 1fr; }
+  .vibe { flex-direction: column; align-items: flex-start; }
   .features { gap: 28px; }
   .connect { padding: 22px 18px; }
-  .serverUrl { align-items: flex-start; flex-direction: column; }
   .permissions { align-items: flex-start; flex-wrap: wrap; }
   .permissions > div { flex-basis: calc(100% - 50px); }
   .permissions > a { margin-left: 48px; }

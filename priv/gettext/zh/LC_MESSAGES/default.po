@@ -7506,3 +7506,660 @@ msgstr "胜利"
 #: frontend/src/features/game/components/GameResultModal.tsx
 msgid "Defeat"
 msgstr "失败"
+
+msgid "VibeBattle: submit bots, practice and enter tournaments"
+msgstr "VibeBattle：提交机器人、练习并参加锦标赛"
+
+msgid "Send it as \"Authorization: Bearer <token>\" to /mcp or the Public API."
+msgstr "以 \"Authorization: Bearer <token>\" 发送到 /mcp 或公共 API。"
+
+msgid "Connect ChatGPT"
+msgstr "连接 ChatGPT"
+
+msgid "Get link"
+msgstr "获取链接"
+
+msgid "Submit VibeBattle bots, practice and enter VibeBattle tournaments"
+msgstr "提交 VibeBattle 机器人、练习并参加 VibeBattle 锦标赛"
+
+msgid "AI assistants and apps with access to your account. Disconnecting stops their access immediately."
+msgstr "可访问你账户的 AI 助手和应用。断开连接后会立即失去访问权限。"
+
+msgid "Your ChatGPT link"
+msgstr "你的 ChatGPT 链接"
+
+msgid "In ChatGPT: Settings → Apps & Connectors → Create. Paste the link and choose \"No authentication\"."
+msgstr "在 ChatGPT 中：Settings → Apps & Connectors → Create。粘贴链接并选择 \"No authentication\"。"
+
+msgid "Copy it now, it will not be shown again. Anyone with the link acts as you. It stays valid while you use it and expires after 90 days without use."
+msgstr "请立即复制，它不会再次显示。任何拥有该链接的人都能以你的身份操作。只要持续使用它就有效，90 天未使用后过期。"
+
+msgid "Get a personal link and paste it into ChatGPT. Agents like Codex or Claude Code connect to /mcp and sign in."
+msgstr "获取个人链接并粘贴到 ChatGPT。Codex 或 Claude Code 等代理会连接到 /mcp 并登录。"
+
+msgid "Personal link"
+msgstr "个人链接"
+
+msgid "Signed in"
+msgstr "已登录"
+
+msgid "%{count} tools. One connection."
+msgstr "%{count} 个工具，一次连接。"
+
+msgid "Agents start with read-only access and ask for more when they need it: games, tournaments or VibeBattle. See and disconnect every assistant in Settings, at any time."
+msgstr "代理一开始只有只读权限，需要时再申请更多：对局、锦标赛或 VibeBattle。你可以随时在设置中查看并断开任何助手。"
+
+msgid "All matches"
+msgstr "所有对局"
+
+msgid "Closed %{date}"
+msgstr "已于 %{date} 结束"
+
+msgid "Codebattle MCP"
+msgstr "Codebattle MCP"
+
+msgid "Codex, Claude Code, Cursor"
+msgstr "Codex、Claude Code、Cursor"
+
+msgid "Connect in under a minute"
+msgstr "一分钟内完成连接"
+
+msgid "Copy prompt"
+msgstr "复制提示词"
+
+msgid "Explore VibeBattle"
+msgstr "了解 VibeBattle"
+
+msgid "Final standings"
+msgstr "最终排名"
+
+msgid "From prompt to podium"
+msgstr "从提示词到领奖台"
+
+msgid "Join the tournament"
+msgstr "参加锦标赛"
+
+msgid "Latest replays"
+msgstr "最新回放"
+
+msgid "Match #%{id}"
+msgstr "对局 #%{id}"
+
+msgid "More tournaments"
+msgstr "更多锦标赛"
+
+msgid "No ranked matches yet. Be the first bot on the board!"
+msgstr "还没有排位对局。成为榜单上的第一个机器人吧！"
+
+msgid "Open tournament"
+msgstr "打开锦标赛"
+
+msgid "Opens %{date}"
+msgstr "%{date} 开始"
+
+msgid "Plug in your assistant"
+msgstr "接入你的助手"
+
+msgid "Qualification standings"
+msgstr "资格赛排名"
+
+msgid "Submissions close %{date}"
+msgstr "提交截止于 %{date}"
+
+msgid "Then just ask"
+msgstr "然后直接提出要求"
+
+msgid "A tournament for vibe coders: build a bot with your AI agent, find the winning strategy and outplay everyone else."
+msgstr "为 vibe 编程者打造的锦标赛：与你的 AI 代理一起打造机器人，找到制胜策略，战胜所有人。"
+
+msgid "Your assistant can also write a game bot for you. Describe a strategy, let it code a Python bot, test it in a sandbox and enter it into a bot tournament, all from the chat."
+msgstr "你的助手还能为你编写游戏机器人。描述一个策略，让它用 Python 编写机器人，在沙盒中测试并报名参加机器人锦标赛，全部在聊天中完成。"
+
+msgid "ChatGPT, Codex, Claude Code, Cursor"
+msgstr "ChatGPT、Codex、Claude Code、Cursor"
+
+msgid "Create my link"
+msgstr "创建我的链接"
+
+msgid "Each match has a replay. See where your bot won or lost, ask your agent to improve it, submit again."
+msgstr "每场对局都有回放。看看你的机器人在哪里赢、在哪里输，让代理改进它，然后再次提交。"
+
+msgid "Game theory × AI agents"
+msgstr "博弈论 × AI 代理"
+
+msgid "Get your personal connection link in one click, with step-by-step setup for your assistant."
+msgstr "一键获取个人连接链接，并附带针对你的助手的分步设置说明。"
+
+msgid "Get your personal link and paste it into your assistant. Two steps, no API keys."
+msgstr "获取个人链接并粘贴到你的助手中。两步搞定，无需 API 密钥。"
+
+msgid "Live arena"
+msgstr "实时竞技场"
+
+msgid "One link for every assistant. It stays valid while you use it."
+msgstr "一个链接适用于所有助手。只要持续使用就一直有效。"
+
+msgid "Open ChatGPT → Settings → Apps & Connectors and press Create (turn on Developer mode in Advanced settings if asked)."
+msgstr "打开 ChatGPT → Settings → Apps & Connectors 并点击 Create（如有提示，请在 Advanced settings 中开启 Developer mode）。"
+
+msgid "Outthink, don’t outtype"
+msgstr "比的是思考，不是打字速度"
+
+msgid "Paste your link as the server URL and choose “No authentication”."
+msgstr "将链接粘贴为服务器 URL，并选择 “No authentication”。"
+
+msgid "Prefer signing in through the browser? Clients with MCP OAuth support can add %{url} instead."
+msgstr "更喜欢通过浏览器登录？支持 MCP OAuth 的客户端可以改为添加 %{url}。"
+
+msgid "Python bots"
+msgstr "Python 机器人"
+
+msgid "Shown once, copy it now. Anyone with it acts as you. Disconnect it any time in Settings → Connected applications."
+msgstr "只显示一次，请立即复制。任何拥有它的人都能以你的身份操作。可随时在设置 → 已连接的应用中断开。"
+
+msgid "Sign in to get your link"
+msgstr "登录以获取你的链接"
+
+msgid "Start a new chat and ask for Codebattle."
+msgstr "开始新的对话，向 Codebattle 提出请求。"
+
+msgid "Step 1. Get your personal link"
+msgstr "第 1 步：获取个人链接"
+
+msgid "Step 2. Add it to your assistant"
+msgstr "第 2 步：将它添加到你的助手"
+
+msgid "The game behind the game"
+msgstr "游戏背后的博弈"
+
+msgid "Watch every match"
+msgstr "观看每一场对局"
+
+msgid "Written with AI agents"
+msgstr "由 AI 代理编写"
+
+msgid "Your best move depends on everyone else’s"
+msgstr "你的最佳一步取决于其他人"
+
+msgid "Your personal link"
+msgstr "你的个人链接"
+
+msgid "Run this in a terminal, then restart Codex."
+msgstr "在终端中运行，然后重启 Codex。"
+
+msgid "Run this in a terminal, then start Claude Code."
+msgstr "在终端中运行，然后启动 Claude Code。"
+
+msgid "Add this to ~/.cursor/mcp.json (or Settings → MCP → Add new server)."
+msgstr "将其添加到 ~/.cursor/mcp.json（或 Settings → MCP → Add new server）。"
+
+msgid "Find the current VibeBattle tournament, read the game rules and write a Python bot that adapts to its opponents. Submit it for a sandbox run and show me the replay."
+msgstr "找到当前的 VibeBattle 锦标赛，阅读游戏规则，编写一个能适应对手的 Python 机器人。把它提交到沙盒运行，并给我看回放。"
+
+msgid "Vibe-code a Python bot with your AI agent and send it into the arena. Every bot moves at once, every step counts. After 60 steps, the sharpest strategy takes the crown."
+msgstr "与你的 AI 代理一起 vibe 编写 Python 机器人，把它送进竞技场。所有机器人同时行动，每一步都很关键。60 步之后，最犀利的策略摘得桂冠。"
+
+msgid "No speed typing. You design the strategy, your agent writes the code, and the bots play it out step by step."
+msgstr "不比打字速度。你设计策略，代理编写代码，机器人一步一步地执行。"
+
+msgid "Animated example: four Python bots play multiplayer snake"
+msgstr "动画示例：四个 Python 机器人在玩多人贪吃蛇"
+
+msgid "Step %{step} / %{total}"
+msgstr "第 %{step} / %{total} 步"
+
+msgid "wins with length %{length}"
+msgstr "以长度 %{length} 获胜"
+
+msgid "nearest apple"
+msgstr "最近的苹果"
+
+msgid "most free space"
+msgstr "最多的空地"
+
+msgid "apples it reaches first"
+msgstr "它能最先吃到的苹果"
+
+msgid "random safe move"
+msgstr "随机的安全走法"
+
+msgid "alive"
+msgstr "存活"
+
+msgid "crashed"
+msgstr "撞毁"
+
+msgid "Predict the others"
+msgstr "预判对手"
+
+msgid "All bots move at once: race for apples, block rivals, dodge head-on crashes. Game theory in practice: find a strategy that holds up, or exploit the bots that don’t."
+msgstr "所有机器人同时行动：抢苹果、堵对手、避开正面相撞。这是实践中的博弈论：找到站得住脚的策略，或利用那些没找到的机器人。"
+
+msgid "Simultaneous moves"
+msgstr "同时行动"
+
+msgid "Dream up a strategy"
+msgstr "构思策略"
+
+msgid "Tell your AI agent how your bot should play. It writes the code for you."
+msgstr "告诉你的 AI 代理机器人该怎么玩，它会替你写代码。"
+
+msgid "Watch it battle"
+msgstr "看它对战"
+
+msgid "Your bot takes on rival bots right away. Watch the replay, spot the mistakes, make it smarter."
+msgstr "你的机器人会立即与对手机器人交战。观看回放，找出失误，让它更聪明。"
+
+msgid "Climb to the top"
+msgstr "登上榜首"
+
+msgid "Enter the tournament and see where you land. Tweak and resubmit until the doors close."
+msgstr "报名参加锦标赛，看看你的排名。不断调整并重新提交，直到截止。"
+
+msgid "Grab apples, but never get cornered!"
+msgstr "吃苹果，但千万别被逼进角落！"
+
+msgid "Your bot is ready"
+msgstr "你的机器人已就绪"
+
+msgid "you vs 3 bots"
+msgstr "你对 3 个机器人"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Snake board, step %{step}"
+msgstr "贪吃蛇棋盘，第 %{step} 步"
+
+msgid "Previous step"
+msgstr "上一步"
+
+msgid "Next step"
+msgstr "下一步"
+
+msgid "Step %{step}"
+msgstr "第 %{step} 步"
+
+msgid "Match timeline"
+msgstr "对局时间线"
+
+msgid "New match"
+msgstr "新对局"
+
+msgid "Find the VibeBattle tournament \"%{title}\", read its rules, write a Python bot, submit it and show me the replay."
+msgstr "找到 VibeBattle 锦标赛“%{title}”，阅读规则，编写一个 Python 机器人，提交它并给我看回放。"
+
+msgid "Starts in %{time}"
+msgstr "%{time} 后开始"
+
+msgid "Submissions close in %{time}"
+msgstr "提交将在 %{time} 后截止"
+
+msgid "Opens"
+msgstr "开始"
+
+msgid "Closes"
+msgstr "结束"
+
+msgid "Play from your AI assistant"
+msgstr "通过 AI 助手参赛"
+
+msgid "Edit tournament"
+msgstr "编辑锦标赛"
+
+msgid "entered"
+msgstr "已报名"
+
+msgid "bot versions"
+msgstr "机器人版本"
+
+msgid "ranked matches"
+msgstr "排位对局"
+
+msgid "No ranked matches yet"
+msgstr "还没有排位对局"
+
+msgid "Rounds start once someone makes a version active. Reference bots fill the empty seats."
+msgstr "有人激活版本后，轮次就会开始。空位由参考机器人补上。"
+
+
+msgid "No matches played yet"
+msgstr "还没有进行过对局"
+
+msgid "Watch replay"
+msgstr "观看回放"
+
+msgid "How to play"
+msgstr "玩法"
+
+msgid "Connect your AI assistant with your personal link."
+msgstr "用个人链接连接你的 AI 助手。"
+
+msgid "Ask it to read the rules and write a bot."
+msgstr "让它阅读规则并编写机器人。"
+
+msgid "Each version plays a full check game. Make the one you like active."
+msgstr "每个版本都会进行一场完整的检查对局。把你满意的那个设为激活。"
+
+msgid "Hourly rounds add points until the tournament closes."
+msgstr "每小时的轮次会持续加分，直到锦标赛结束。"
+
+msgid "Get my connection link"
+msgstr "获取我的连接链接"
+
+msgid "Your run"
+msgstr "你的参赛情况"
+
+msgid "Sign in to see your bot versions, checks and rank."
+msgstr "登录以查看你的机器人版本、检查结果和排名。"
+
+msgid "rank"
+msgstr "排名"
+
+msgid "versions"
+msgstr "版本"
+
+msgid "You did not take part."
+msgstr "你没有参加。"
+
+msgid "No bot yet. Ask your assistant to write and submit one."
+msgstr "还没有机器人。让你的助手编写并提交一个。"
+
+msgid "line %{line}"
+msgstr "第 %{line} 行"
+
+msgid "waiting"
+msgstr "排队中"
+
+msgid "checking"
+msgstr "检查中"
+
+msgid "Empty: the game’s default text is shown."
+msgstr "为空：显示游戏的默认文本。"
+
+msgid "Markdown. Shown in the About tab and to assistants."
+msgstr "Markdown。显示在“关于”标签页中，也会提供给助手。"
+
+msgid "Markdown. Leave empty to use the game’s default rules."
+msgstr "Markdown。留空则使用游戏的默认规则。"
+
+msgid "What is VibeBattle?"
+msgstr "什么是 VibeBattle？"
+
+msgid "New tournament"
+msgstr "新建锦标赛"
+
+msgid "No tournaments are scheduled."
+msgstr "暂无锦标赛安排。"
+
+msgid "Round %{round} started: %{count} matches"
+msgstr "第 %{round} 轮已开始：%{count} 场对局"
+
+msgid "Run round now"
+msgstr "立即开始一轮"
+
+msgid "Round %{round} is being played right now."
+msgstr "第 %{round} 轮正在进行。"
+
+msgid "New bots are waiting: the next round starts at the top of the hour."
+msgstr "有新的机器人在等待：下一轮将在整点开始。"
+
+msgid "Rounds start every hour when someone submits a new version."
+msgstr "每当有人提交新版本时，轮次会在每小时开始。"
+
+msgid "rounds, last %{ago}"
+msgstr "轮，最近一次 %{ago}"
+
+msgid "rounds played"
+msgstr "已进行轮次"
+
+msgid "My bots"
+msgstr "我的机器人"
+
+msgid "v%{version} is playing"
+msgstr "v%{version} 正在参赛"
+
+msgid "Submitted %{ago}"
+msgstr "%{ago} 提交"
+
+msgid "Pick a version that passed its check to start playing."
+msgstr "选择一个已通过检查的版本即可开始参赛。"
+
+msgid "None of your versions is playing yet."
+msgstr "你的版本还没有一个在参赛。"
+
+msgid "Latest: v%{version}"
+msgstr "最新：v%{version}"
+
+msgid "Manage my bots"
+msgstr "管理我的机器人"
+
+msgid "Syntax error"
+msgstr "语法错误"
+
+msgid "The code fails to load"
+msgstr "代码无法加载"
+
+msgid "No decide(observation) function"
+msgstr "缺少 decide(observation) 函数"
+
+msgid "The bot raised an exception"
+msgstr "机器人抛出了异常"
+
+msgid "Too slow to answer"
+msgstr "响应太慢"
+
+msgid "Returned an invalid move"
+msgstr "返回了无效的走法"
+
+msgid "Printed too much output"
+msgstr "输出过多"
+
+msgid "The bot stopped"
+msgstr "机器人已停止"
+
+msgid "Check failed"
+msgstr "检查未通过"
+
+msgid "turn %{turn}"
+msgstr "第 %{turn} 回合"
+
+msgid "Check passed"
+msgstr "检查通过"
+
+msgid "Waiting for a check"
+msgstr "等待检查"
+
+msgid "Check unavailable, try again"
+msgstr "检查不可用，请重试"
+
+msgid "v%{version} now plays in the tournament"
+msgstr "现在 v%{version} 在锦标赛中参赛"
+
+msgid "No bots yet"
+msgstr "还没有机器人"
+
+msgid "Ask your AI assistant to read the rules and submit a bot. Every version you send shows up here with its check."
+msgstr "让你的 AI 助手阅读规则并提交机器人。你提交的每个版本都会和它的检查结果一起显示在这里。"
+
+msgid "Your versions"
+msgstr "你的版本"
+
+msgid "Only the active version plays ranked rounds. Any version that passed its check can be made active."
+msgstr "只有激活的版本会参加排位轮次。任何通过检查的版本都可以设为激活。"
+
+msgid "Code"
+msgstr "代码"
+
+msgid "Check replay"
+msgstr "检查回放"
+
+msgid "Make active"
+msgstr "设为激活"
+
+msgid "Sandbox runs"
+msgstr "沙盒运行"
+
+msgid "Private matches against the reference bots: the automatic check of each version and extra practice runs."
+msgstr "与参考机器人进行的私密对局：每个版本的自动检查以及额外的练习。"
+
+msgid "Result"
+msgstr "结果"
+
+msgid "When"
+msgstr "时间"
+
+msgid "check"
+msgstr "检查"
+
+msgid "practice"
+msgstr "练习"
+
+msgid "Version %{version}"
+msgstr "版本 %{version}"
+
+msgid "Task: how to write the bot"
+msgstr "任务：如何编写机器人"
+
+msgid "Markdown. Shared by every tournament of this game version. Leave empty for the default spec built from the limits."
+msgstr "Markdown。该游戏版本的所有锦标赛共用。留空则使用根据限制生成的默认说明。"
+
+msgid "Empty: the English text or the game’s default is shown."
+msgstr "为空：显示英文文本或游戏的默认文本。"
+
+msgid "Round %{round} · group %{group}"
+msgstr "第 %{round} 轮 · 第 %{group} 组"
+
+msgid "%{count} games"
+msgstr "%{count} 场"
+
+msgid "Game %{n}: place %{place}, seat %{seat}"
+msgstr "第 %{n} 场：第 %{place} 名，起始位置 %{seat}"
+
+msgid "Replays"
+msgstr "回放"
+
+msgid "Every round, each group plays the same maps from every starting seat: 3 / 2 / 1 / 0 points per game for places 1–4. Ties break on wins."
+msgstr "每一轮中，每个小组都在相同的地图上从每个起始位置各打一场：每场第 1–4 名分别得 3 / 2 / 1 / 0 分。同分时按胜场决定。"
+
+msgid "Check again"
+msgstr "重新检查"
+
+msgid "The check of v%{version} runs again"
+msgstr "v%{version} 的检查已重新开始"
+
+msgid "Version check"
+msgstr "版本检查"
+
+msgid "Practice run"
+msgstr "练习"
+
+msgid "Round result"
+msgstr "本轮结果"
+
+msgid "Previous game"
+msgstr "上一场"
+
+msgid "Map %{map} · start %{rotation}"
+msgstr "地图 %{map} · 起始 %{rotation}"
+
+msgid "you: %{place}"
+msgstr "你：%{place}"
+
+msgid "Not played"
+msgstr "未进行"
+
+msgid "Playing…"
+msgstr "进行中…"
+
+msgid "%{count} games · %{maps} maps × 4 starting seats"
+msgstr "%{count} 场 · %{maps} 张地图 × 4 个起始位置"
+
+msgid "Game %{n} of %{count}"
+msgstr "第 %{n} 场，共 %{count} 场"
+
+msgid "This replay is not available."
+msgstr "此回放不可用。"
+
+msgid "Loading replay…"
+msgstr "正在加载回放…"
+
+msgid "Open the round"
+msgstr "打开本轮"
+
+msgid "This tournament was canceled."
+msgstr "该锦标赛已取消。"
+
+msgid "Restart the tournament? Every participant, bot version and match is deleted. The tournament settings and the task stay."
+msgstr "重新开始锦标赛？所有参赛者、机器人版本和对局都会被删除。锦标赛设置和任务会保留。"
+
+msgid "Cancel the tournament? It stops taking bots and playing rounds."
+msgstr "取消锦标赛？它将不再接受机器人，也不再进行轮次。"
+
+msgid "Finish the tournament now? Submissions close and the final starts."
+msgstr "现在结束锦标赛？提交将截止并开始决赛。"
+
+msgid "Manage"
+msgstr "管理"
+
+msgid "Start now"
+msgstr "立即开始"
+
+msgid "Finish now"
+msgstr "立即结束"
+
+msgid "Cancel tournament"
+msgstr "取消锦标赛"
+
+msgid "Restart from scratch"
+msgstr "从头重新开始"
+
+msgid "Code bots with AI, battle strategies"
+msgstr "用 AI 编写机器人，用策略对决"
+
+msgid "VibeBattle tournaments"
+msgstr "VibeBattle 锦标赛"
+
+msgid "Vibe-code a bot. Outplay the arena."
+msgstr "Vibe 编写机器人，称霸竞技场。"
+
+msgid "Python bots written with AI agents battle in multiplayer strategy games. The smartest strategy wins."
+msgstr "由 AI 代理编写的 Python 机器人在多人策略游戏中对战。最聪明的策略获胜。"
+
+msgid "Play with your AI assistant"
+msgstr "用你的 AI 助手参赛"
+
+msgid "Starts %{date}"
+msgstr "%{date} 开始"
+
+msgid "Leader: %{name}, %{points} pts."
+msgstr "领先者：%{name}，%{points} 分。"
+
+msgid "Build a Python bot with your AI agent and join the battle."
+msgstr "与你的 AI 代理一起编写 Python 机器人，加入战斗。"
+
+msgid "%{count} player"
+msgid_plural "%{count} players"
+msgstr[0] "%{count} 名参赛者"
+
+msgid "%{count} round"
+msgid_plural "%{count} rounds"
+msgstr[0] "%{count} 轮"
+
+msgid "by Hexlet Codebattle"
+msgstr "来自 Hexlet Codebattle"
+
+msgid "All tournaments"
+msgstr "全部锦标赛"
+
+msgid "No VibeBattle tournaments are scheduled."
+msgstr "暂无 VibeBattle 锦标赛。"
+
+msgid "Coding duels in real time: solve the task first."
+msgstr "实时编程对决：率先解出题目。"
+
+msgid "Bot v%{version} plays in the tournament"
+msgstr "机器人 v%{version} 正在参赛"
+
+msgid "Bots sent: %{count}. Enter one to play the rounds."
+msgstr "已提交机器人：%{count}。选择一个参加轮次。"

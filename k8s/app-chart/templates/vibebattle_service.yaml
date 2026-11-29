@@ -1,0 +1,16 @@
+{{- if .Values.vibebattle.enabled -}}
+# Cluster-internal only: Codebattle calls http://vibebattle with the shared runner token.
+kind: Service
+apiVersion: v1
+metadata:
+  name: vibebattle
+spec:
+  type: ClusterIP
+  selector:
+    app: vibebattle
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: http
+{{- end }}

@@ -1,0 +1,304 @@
+/* Always dark, like a game screen. */
+/* Theme tokens: a light arena on light pages, the dark game screen in the dark theme. */
+.arena {
+  --vibe: var(--mantine-color-grape-5);
+  --vibe-2: var(--mantine-color-cyan-4);
+  --arena-bg: #ffffff;
+  --arena-glow-a: color-mix(in srgb, var(--mantine-color-grape-5) 16%, transparent);
+  --arena-glow-b: color-mix(in srgb, var(--mantine-color-cyan-4) 18%, transparent);
+  --arena-border: color-mix(in srgb, var(--mantine-color-grape-5) 22%, var(--cb-border));
+  --arena-shadow: 0 24px 60px color-mix(in srgb, var(--mantine-color-grape-6) 14%, transparent);
+  --arena-text: var(--cb-text-strong);
+  --arena-muted: var(--mantine-color-dimmed);
+  --arena-faint: color-mix(in srgb, var(--cb-text-strong) 35%, transparent);
+  --arena-board: color-mix(in srgb, var(--mantine-color-grape-5) 5%, #f6f6fb);
+  --arena-cell: color-mix(in srgb, var(--mantine-color-grape-5) 9%, #ffffff);
+  --arena-chip: color-mix(in srgb, var(--mantine-color-grape-5) 8%, transparent);
+  --arena-track: color-mix(in srgb, var(--cb-text-strong) 10%, transparent);
+  --arena-overlay: rgb(255 255 255 / 92%);
+  --arena-head-ring: #ffffff;
+
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(0.9rem, 2.2vw, 1.4rem);
+  border: 1px solid var(--arena-border);
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(circle at 12% 0%, var(--arena-glow-a), transparent 55%),
+    radial-gradient(circle at 100% 100%, var(--arena-glow-b), transparent 55%),
+    var(--arena-bg);
+  box-shadow: var(--arena-shadow);
+  color: var(--arena-text);
+}
+
+.arena[data-compact] {
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 1rem;
+  box-shadow: none;
+}
+
+:global([data-mantine-color-scheme='dark']) .arena {
+  --arena-bg: #11121c;
+  --arena-glow-a: color-mix(in srgb, var(--mantine-color-grape-5) 40%, transparent);
+  --arena-glow-b: color-mix(in srgb, var(--mantine-color-cyan-4) 30%, transparent);
+  --arena-border: rgb(255 255 255 / 8%);
+  --arena-shadow: 0 30px 90px color-mix(in srgb, var(--mantine-color-grape-5) 28%, transparent);
+  --arena-text: #ffffff;
+  --arena-muted: rgb(255 255 255 / 60%);
+  --arena-faint: rgb(255 255 255 / 40%);
+  --arena-board: rgb(255 255 255 / 3%);
+  --arena-cell: rgb(255 255 255 / 5%);
+  --arena-chip: rgb(255 255 255 / 8%);
+  --arena-track: rgb(255 255 255 / 12%);
+  --arena-overlay: rgb(17 18 28 / 88%);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.live::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mantine-color-red-6);
+  box-shadow: 0 0 10px var(--mantine-color-red-6);
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+.live[data-paused]::before {
+  background: var(--arena-faint);
+  box-shadow: none;
+  animation: none;
+}
+
+.round {
+  color: var(--arena-muted);
+}
+
+/* Playback controls */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -0.2rem;
+}
+
+.controls :global(.mantine-ActionIcon-root[data-variant='subtle']) {
+  color: var(--arena-muted);
+}
+
+.controls :global(.mantine-ActionIcon-root[data-variant='subtle']:hover) {
+  background: var(--arena-chip);
+}
+
+.controls :global(.mantine-ActionIcon-root[data-disabled]) {
+  background: transparent;
+  color: var(--arena-faint);
+}
+
+.scrubber {
+  flex: 1;
+  margin-inline: 8px;
+}
+
+.scrubber :global(.mantine-Slider-track)::before {
+  background: var(--arena-track);
+}
+
+/* Board */
+.boardWrap {
+  position: relative;
+}
+
+.board {
+  display: block;
+  width: 100%;
+  border-radius: 0.6rem;
+  background: var(--arena-board);
+}
+
+.cell {
+  fill: var(--arena-cell);
+}
+
+.apple {
+  fill: #ff6b6b;
+  filter: drop-shadow(0 0 0.15px #ff8787);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: appear 300ms ease-out, glow 1.6s ease-in-out infinite;
+}
+
+.body {
+  fill: none;
+  stroke: var(--bot);
+  stroke-width: 0.62;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.25px var(--bot));
+}
+
+.head {
+  fill: var(--bot);
+  stroke: #fff;
+  stroke-width: 0.08;
+}
+
+.eye {
+  fill: #fff;
+}
+
+.dead {
+  opacity: 0.22;
+  transition: opacity 400ms;
+}
+
+.cross {
+  fill: #fff;
+  font-size: 0.7px;
+  font-weight: 900;
+  text-anchor: middle;
+}
+
+.winner {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 22px;
+  border: 2px solid var(--bot);
+  border-radius: 14px;
+  background: var(--arena-overlay);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--bot) 60%, transparent);
+  text-align: center;
+  translate: -50% -50%;
+  animation: winner 450ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.winner > span:first-child {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.winner strong {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 16px;
+}
+
+.winner > span:last-child {
+  color: var(--arena-muted);
+  font-size: 12px;
+}
+
+/* Scores: rows are absolutely stacked so rank changes slide */
+.scores {
+  position: relative;
+  height: calc(4 * 28px);
+}
+
+.row {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto 28px;
+  align-items: center;
+  gap: 10px;
+  height: 28px;
+  font-size: var(--mantine-font-size-xs);
+  transition:
+    transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 300ms;
+}
+
+.row[data-dead] {
+  opacity: 0.5;
+}
+
+.place {
+  color: var(--arena-faint);
+  font-weight: 800;
+}
+
+.rowName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--mantine-font-family-monospace);
+  white-space: nowrap;
+}
+
+.note {
+  overflow: hidden;
+  color: var(--arena-faint);
+  font-family: var(--mantine-font-family);
+  text-overflow: ellipsis;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status {
+  color: var(--mantine-color-teal-4);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.row[data-dead] .status {
+  color: var(--mantine-color-red-5);
+}
+
+.score {
+  font-family: var(--mantine-font-family-monospace);
+  font-weight: 800;
+  text-align: right;
+}
+
+@keyframes blink {
+  50% { opacity: 0.35; }
+}
+
+@keyframes appear {
+  from { transform: scale(0); }
+}
+
+@keyframes glow {
+  50% { opacity: 0.7; }
+}
+
+@keyframes winner {
+  from { opacity: 0; scale: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live::before,
+  .apple,
+  .winner {
+    animation: none;
+  }
+}

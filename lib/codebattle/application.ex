@@ -55,6 +55,7 @@ defmodule Codebattle.Application do
         %{id: CodebattleWeb.PubSub, start: {Phoenix.PubSub.Supervisor, :start_link, [[name: CodebattleWeb.PubSub]]}},
         {CodebattleWeb.Presence, []},
         {Finch, name: CodebattleHTTP, pools: %{default: [size: 300, count: 5]}},
+        Codebattle.Vibe.Client.child_spec(),
         # After Registry/PubSub/Finch so jobs can use them on boot and while draining on shutdown.
         {Oban, Application.fetch_env!(:codebattle, Oban)},
         {Codebattle.GithubStarsCache, []},

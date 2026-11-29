@@ -20,12 +20,14 @@ defmodule Codebattle.UserApiToken do
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :id
 
-  @scopes ~w(read games:write tournaments:write)
-  @write_scopes ~w(games:write tournaments:write)
+  @scopes ~w(read games:write tournaments:write vibe:write)
+  @write_scopes ~w(games:write tournaments:write vibe:write)
   @expiry_days [30, 90, 365]
   @max_active_tokens 10
   @touch_interval_seconds 300
   @prefix "cbp_"
+  @kinds ~w(api mcp_link)
+  @link_ttl_days 90
 
   schema "user_api_tokens" do
     belongs_to(:user, User)
@@ -34,6 +36,7 @@ defmodule Codebattle.UserApiToken do
     field(:token_hash, :binary)
     field(:token_prefix, :string)
     field(:scopes, {:array, :string}, default: ["read"])
+    field(:kind, :string, default: "api")
     field(:last_used_at, :utc_datetime)
     field(:expires_at, :utc_datetime)
     field(:revoked_at, :utc_datetime)
@@ -54,7 +57,7 @@ defmodule Codebattle.UserApiToken do
   def can_use_scope?(%User{}, scope), do: scope in @scopes
 
   @spec create(User.t(), map()) :: {:ok, t(), String.t()} | {:error, Ecto.Changeset.t() | atom()}
-  def create(%User{} = user, attrs) do
+  def create(%User{} = user, attrs, kind \\ "api") when kind in @kinds do
     scopes = attrs |> get_attr(:scopes, ["read"]) |> List.wrap() |> Enum.uniq()
     expires_at = attrs |> get_attr(:expires_in_days, 90) |> expires_at()
 
@@ -69,9 +72,10 @@ defmodule Codebattle.UserApiToken do
           scopes: scopes,
           token_hash: hash(token),
           token_prefix: String.slice(token, 0, 12),
-          expires_at: expires_at
+          expires_at: expires_at,
+          kind: kind
         },
-        [:user_id, :name, :scopes, :token_hash, :token_prefix, :expires_at]
+        [:user_id, :name, :scopes, :token_hash, :token_prefix, :expires_at, :kind]
       )
       |> validate_required([:user_id, :name, :token_hash, :token_prefix])
       |> validate_length(:name, min: 1, max: 64)
@@ -83,6 +87,15 @@ defmodule Codebattle.UserApiToken do
         {:error, changeset} -> {:error, changeset}
       end
     end
+  end
+
+  @doc """
+  Personal MCP link (`/mcp/k/<token>`) for clients without OAuth, e.g. ChatGPT. Gets every
+  scope the account may grant; the #{@link_ttl_days}-day expiry slides forward while it is used.
+  """
+  def create_mcp_link(%User{} = user, name \\ "ChatGPT") do
+    scopes = Enum.filter(@scopes, &can_use_scope?(user, &1))
+    create(user, %{name: name, scopes: scopes, expires_in_days: @link_ttl_days}, "mcp_link")
   end
 
   defp check_allowed(user, scopes, expires_at) do
@@ -99,23 +112,37 @@ defmodule Codebattle.UserApiToken do
   def get_active_by_token(@prefix <> _rest = token) do
     now = now()
 
-    __MODULE__
-    |> join(:inner, [t], u in assoc(t, :user))
-    |> where([t], t.token_hash == ^hash(token) and is_nil(t.revoked_at))
-    |> where([t], is_nil(t.expires_at) or t.expires_at > ^now)
-    |> where([_t, u], is_nil(u.archived_at) and u.subscription_type != :banned)
-    |> preload(:user)
+    now
+    |> active_query()
+    |> where([t], t.token_hash == ^hash(token))
     |> Repo.one()
     |> touch(now)
   end
 
   def get_active_by_token(_token), do: nil
 
-  def list_active(user_id) do
+  @doc "Rechecks a token already authenticated in this request (MCP dispatch runs in another process)."
+  def get_active_by_id(id, user_id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> now() |> active_query() |> where([t], t.id == ^id and t.user_id == ^user_id) |> Repo.one()
+      :error -> nil
+    end
+  end
+
+  defp active_query(now) do
+    __MODULE__
+    |> join(:inner, [t], u in assoc(t, :user))
+    |> where([t], is_nil(t.revoked_at))
+    |> where([t], is_nil(t.expires_at) or t.expires_at > ^now)
+    |> where([_t, u], is_nil(u.archived_at) and u.subscription_type != :banned)
+    |> preload(:user)
+  end
+
+  def list_active(user_id, kind \\ "api") do
     now = now()
 
     __MODULE__
-    |> where([t], t.user_id == ^user_id and is_nil(t.revoked_at))
+    |> where([t], t.user_id == ^user_id and t.kind == ^kind and is_nil(t.revoked_at))
     |> where([t], is_nil(t.expires_at) or t.expires_at > ^now)
     |> order_by([t], desc: t.inserted_at)
     |> Repo.all()
@@ -138,7 +165,14 @@ defmodule Codebattle.UserApiToken do
     :ok
   end
 
-  defp active_count(user_id), do: user_id |> list_active() |> length()
+  defp active_count(user_id) do
+    now = now()
+
+    __MODULE__
+    |> where([t], t.user_id == ^user_id and is_nil(t.revoked_at))
+    |> where([t], is_nil(t.expires_at) or t.expires_at > ^now)
+    |> Repo.aggregate(:count)
+  end
 
   defp expires_at(days) when days in @expiry_days, do: DateTime.add(now(), days, :day)
 
@@ -162,7 +196,12 @@ defmodule Codebattle.UserApiToken do
 
   defp touch(token, now) do
     if is_nil(token.last_used_at) or DateTime.diff(now, token.last_used_at) >= @touch_interval_seconds do
-      case token |> change(last_used_at: now) |> Repo.update() do
+      changes =
+        if token.kind == "mcp_link",
+          do: [last_used_at: now, expires_at: DateTime.add(now, @link_ttl_days, :day)],
+          else: [last_used_at: now]
+
+      case token |> change(changes) |> Repo.update() do
         {:ok, updated} -> updated
         _ -> token
       end

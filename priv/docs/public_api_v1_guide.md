@@ -402,3 +402,37 @@ tasks and your own.
 
 **Export your history.** Walk `GET /me/games` with `cursor` until `next_cursor` is `null`, or ask for
 one period with `from` / `to`.
+
+## Vibe Tournaments
+
+### GET /vibe/tournaments
+
+List Vibe tournaments. Requires `read`.
+
+### POST /vibe/tournaments
+
+Create a Depot Dash tournament. Requires `tournaments:write`.
+
+### GET /vibe/tournaments/{id}
+
+Read the description, rules, bot spec and submission status. Requires `read`.
+
+### POST /vibe/tournaments/{id}/submissions
+
+Save immutable Python source and queue sandbox validation. Requires `vibe:write`.
+
+### POST /vibe/tournaments/{id}/practice
+
+Queue a practice match. Requires `vibe:write`.
+
+### POST /vibe/tournaments/{id}/entry
+
+Select a validated submission for ranking. Requires `vibe:write`.
+
+### GET /vibe/matches/{id}
+
+Read the match, diagnostics and replay link. Requires `read`.
+
+### GET /vibe/tournaments/{id}/standings
+
+Read the ranked standings. Requires `read`.
