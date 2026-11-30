@@ -48,33 +48,10 @@ defmodule CodebattleWeb.TournamentController do
     })
   end
 
-  def show(conn, params) do
-    current_user = conn.assigns[:current_user]
-    tournament = Tournament.Context.get!(params["id"])
-
-    can_access? = Helpers.can_access?(tournament, current_user, params)
-
-    cond do
-      # Guests watch a running or finished tournament like everyone else; before the start
-      # there is nothing to watch, so they get the sign-up page.
-      current_user.is_guest and can_access? and tournament.state in ["active", "finished"] ->
-        render_tournament(conn, tournament, params)
-
-      current_user.is_guest and can_access? ->
-        render_public_tournament(conn, tournament)
-
-      # A private tournament without its token: maybe the guest is a player, let them sign in.
-      current_user.is_guest ->
-        RequireAuth.call(conn, [])
-
-      can_access? ->
-        handle_tournament_for_user(conn, tournament, current_user, params)
-
-      true ->
-        conn
-        |> put_status(:not_found)
-        |> put_view(CodebattleWeb.ErrorView)
-        |> render("404.html", %{msg: gettext("Tournament not found")})
+  def show(conn, %{"id" => id} = params) do
+    case Tournament.Context.get(id) do
+      nil -> render_not_found(conn)
+      tournament -> show_tournament(conn, tournament, params)
     end
   end
 
@@ -111,6 +88,38 @@ defmodule CodebattleWeb.TournamentController do
       |> put_flash(:error, gettext("You don't have permission to edit this tournament"))
       |> redirect(to: Routes.tournament_path(conn, :show, id))
     end
+  end
+
+  defp show_tournament(conn, tournament, params) do
+    current_user = conn.assigns[:current_user]
+    can_access? = Helpers.can_access?(tournament, current_user, params)
+
+    cond do
+      # Guests watch a running or finished tournament like everyone else; before the start
+      # there is nothing to watch, so they get the sign-up page.
+      current_user.is_guest and can_access? and tournament.state in ["active", "finished"] ->
+        render_tournament(conn, tournament, params)
+
+      current_user.is_guest and can_access? ->
+        render_public_tournament(conn, tournament)
+
+      # A private tournament without its token: maybe the guest is a player, let them sign in.
+      current_user.is_guest ->
+        RequireAuth.call(conn, [])
+
+      can_access? ->
+        handle_tournament_for_user(conn, tournament, current_user, params)
+
+      true ->
+        render_not_found(conn)
+    end
+  end
+
+  defp render_not_found(conn) do
+    conn
+    |> put_status(:not_found)
+    |> put_view(CodebattleWeb.ErrorView)
+    |> render("404.html", %{msg: gettext("Tournament not found")})
   end
 
   defp handle_tournament_for_user(conn, tournament, current_user, params) do

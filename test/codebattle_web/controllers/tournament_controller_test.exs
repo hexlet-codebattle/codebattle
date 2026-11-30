@@ -200,14 +200,24 @@ defmodule CodebattleWeb.TournamentControllerTest do
     assert %{"next" => ^path} = inertia_props(new_conn)
   end
 
-  test "renders not found", %{conn: conn} do
+  test "renders not found for a signed-in user when the tournament is missing", %{conn: conn} do
     user = insert(:user)
 
-    assert_raise Ecto.NoResultsError, fn ->
+    conn =
       conn
       |> log_in_user(user.id)
       |> get(Routes.tournament_path(conn, :show, 12_313_221))
-    end
+
+    assert html_response(conn, 404) =~ "Tournament not found"
+  end
+
+  test "renders not found for a crawler when the tournament is missing", %{conn: conn} do
+    conn =
+      conn
+      |> put_req_header("user-agent", "bingbot/2.0")
+      |> get(Routes.tournament_path(conn, :show, 12_313_221))
+
+    assert html_response(conn, 404) =~ "Tournament not found"
   end
 
   test "renders tournament page when redirect-to-latest-game is enabled and user has no latest game", %{conn: conn} do
