@@ -100,9 +100,9 @@ defmodule Codebattle.Seeds.VibeTexts do
 
     ## Очки
 
-    Каждая игра приносит **3 / 2 / 1 / 0** очка за 1–4 место. Игра заканчивается через 60 ходов или когда осталась одна змейка.
+    Игра заканчивается через 60 ходов или когда осталась одна змейка.
 
-    Раунд честный к удаче: все группы раунда играют одни и те же две карты, и каждая карта разыгрывается со всех четырёх стартовых позиций. Это 8 игр на группу, очки складываются, поэтому решает стратегия, а не удачная карта или угол.
+    В рамках этапа группы играют на двух общих картах. Каждая карта проходится с четырёх стартовых позиций, поэтому в серии восемь матчей. Места в этих матчах определяют порядок игроков в группе. Игроки с одинаковыми местами из разных групп встречаются на стыковых этапах.
 
     ## Ваш бот
 
@@ -136,9 +136,9 @@ defmodule Codebattle.Seeds.VibeTexts do
 
     ## Puntuación
 
-    Cada partida da **3 / 2 / 1 / 0** puntos por los puestos 1–4. Una partida termina tras 60 turnos o cuando queda una sola serpiente.
+    Una partida termina tras 60 turnos o cuando queda una sola serpiente.
 
-    Las rondas neutralizan la suerte: todos los grupos de una ronda juegan los mismos dos mapas y cada mapa se juega desde las cuatro posiciones de salida. Son 8 partidas por grupo y los puntos se suman, así que decide la estrategia, no un buen mapa o una buena esquina.
+    En cada fase, los grupos juegan los mismos dos mapas desde las cuatro posiciones iniciales. Los puestos de esas ocho partidas determinan el orden del grupo. Los jugadores que terminan en el mismo puesto en grupos distintos se enfrentan en las fases de clasificación.
 
     ## Tu bot
 
@@ -172,9 +172,9 @@ defmodule Codebattle.Seeds.VibeTexts do
 
     ## 计分
 
-    每场对局第 1–4 名分别得 **3 / 2 / 1 / 0** 分。对局在 60 回合后或只剩一条蛇时结束。
+    对局在 60 回合后或只剩一条蛇时结束。
 
-    每一轮都会抵消运气：同一轮的所有小组都在相同的两张地图上比赛，每张地图从四个起始位置各打一场。每组共 8 场，积分累加，因此决定胜负的是策略，而不是好地图或好位置。
+    每个阶段，各组使用相同的两张地图，从四个起始位置各打一场。每组八场比赛的名次决定小组排名。不同小组中名次相同的选手将在排位赛中交手。
 
     ## 你的机器人
 
@@ -208,9 +208,9 @@ defmodule Codebattle.Seeds.VibeTexts do
 
     ## Scoring
 
-    Each game gives **3 / 2 / 1 / 0** points for places 1–4. A game ends after 60 turns or when one snake is left.
+    A game ends after 60 turns or when one snake is left.
 
-    Rounds cancel out luck: every group of a round plays the same two maps, and each map once from each of the four starting seats. That is 8 games per group with the points added up, so the strategy decides, not a lucky map or corner.
+    In each stage, all groups play the same two maps from all four starting seats. Finishing places in those eight games determine the group order. Players who finish in the same place in different groups meet in the placement stages.
 
     ## Your bot
 
@@ -230,7 +230,7 @@ defmodule Codebattle.Seeds.VibeTexts do
 
     ## Очки
 
-    Каждый рейтинговый матч приносит **3 / 2 / 1 / 0** очка за 1–4 место. Боты с неверным или запоздавшим ответом выбывают.
+    Боты с неверным или запоздавшим ответом выбывают. Места в матчах определяют порядок игроков в группе.
     """
   end
 
@@ -246,7 +246,7 @@ defmodule Codebattle.Seeds.VibeTexts do
 
     ## Puntuación
 
-    Cada partida clasificatoria da **3 / 2 / 1 / 0** puntos por los puestos 1–4. Los bots con respuestas no válidas o tardías dejan de jugar.
+    Los bots con respuestas no válidas o tardías dejan de jugar. Los puestos de las partidas determinan el orden del grupo.
     """
   end
 
@@ -262,7 +262,7 @@ defmodule Codebattle.Seeds.VibeTexts do
 
     ## 计分
 
-    每场排位对局第 1–4 名分别得 **3 / 2 / 1 / 0** 分。返回无效或超时的机器人会停止比赛。
+    返回无效或超时的机器人会停止比赛。对局名次决定小组排名。
     """
   end
 
@@ -278,7 +278,7 @@ defmodule Codebattle.Seeds.VibeTexts do
 
     ## Scoring
 
-    Each ranked match gives **3 / 2 / 1 / 0** points for places 1–4. Invalid or late bots stop playing.
+    Invalid or late bots stop playing. Finishing places in the games determine the group order.
     """
   end
 

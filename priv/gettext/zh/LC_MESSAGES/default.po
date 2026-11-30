@@ -8169,3 +8169,63 @@ msgstr "助手可以做什么"
 
 msgid "What the application may do"
 msgstr "应用可以做什么"
+
+msgid "Interrupted"
+msgstr "已中断"
+
+msgid "No rounds yet"
+msgstr "暂无轮次"
+
+msgid "Latest round"
+msgstr "最新一轮"
+
+msgid "Round history"
+msgstr "轮次历史"
+
+msgid "Group stage"
+msgstr "小组赛"
+
+msgid "Placement stage %{stage}"
+msgstr "第 %{stage} 阶段排位赛"
+
+msgid "Players who placed #%{place}"
+msgstr "第 %{place} 名选手"
+
+msgid "Placement group %{place}"
+msgstr "排位组 %{place}"
+
+msgid "Group %{group}"
+msgstr "第 %{group} 组"
+
+msgid "%{done} of %{total} games"
+msgstr "已完成 %{done}/%{total} 场"
+
+msgid "Game %{n}: place %{place}"
+msgstr "第 %{n} 场：第 %{place} 名"
+
+msgid "Watch replays"
+msgstr "观看回放"
+
+msgid "Round standings"
+msgstr "本轮排名"
+
+msgid "Points are awarded when the round finishes."
+msgstr "本轮结束后发放积分。"
+
+msgid "No points were awarded for this round."
+msgstr "本轮未发放积分。"
+
+msgid "Tournament standings"
+msgstr "赛事总排名"
+
+msgid "Round %{round} · stage %{stage} · group %{group}"
+msgstr "第 %{round} 轮 · 阶段 %{stage} · 第 %{group} 组"
+
+msgid "Finish the tournament now? Submissions close and any remaining round is played."
+msgstr "现在结束赛事？提交将关闭，剩余轮次会继续进行。"
+
+msgid "Points add up across completed rounds. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points."
+msgstr "已完成轮次的积分会累加。第一名得 1024 分，之后每降一名少 1 分，最低 1 分。内置机器人不获积分。"
+
+msgid "Each round awards points by final place. View the latest round to see how the groups are ranked."
+msgstr "每轮按最终名次发放积分。打开最新一轮可查看小组排名。"

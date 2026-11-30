@@ -19,7 +19,7 @@ export type SeriesPlayer = {
   user_id: number | null;
   user_name: string | null;
   bot: boolean;
-  points: number;
+  place: number | null;
   wins: number;
   places: (number | null)[];
   seats: number[];
@@ -29,6 +29,8 @@ export type Series = {
   final: boolean;
   round: number | null;
   group: number | null;
+  stage: number | null;
+  status: string;
   mode: 'ranked' | 'sandbox';
   automatic: boolean;
   games: SeriesGame[];
@@ -97,7 +99,7 @@ export function SeriesReplay({ series, initialId, initialTurn, tournament, curre
   const title = series.final
     ? t('Final')
     : series.round
-      ? t('Round %{round} · group %{group}', { round: series.round, group: series.group ?? 1 })
+      ? t('Round %{round} · stage %{stage} · group %{group}', { round: series.round, stage: series.stage ?? 1, group: series.group ?? 1 })
       : series.mode === 'sandbox'
         ? series.automatic
           ? t('Version check')
@@ -112,20 +114,19 @@ export function SeriesReplay({ series, initialId, initialTurn, tournament, curre
         {duplicate ? t('Round result') : t('Result')}
       </Text>
       <div className={classes.standings}>
-        {series.players.map((player, place) => (
+        {series.players.map((player) => (
           <div
             key={`${player.user_id ?? player.user_name}`}
             className={classes.standing}
             data-mine={(player.user_id !== null && player.user_id === currentUserId) || undefined}
           >
-            <span className={classes.rank} data-rank={place < 3 ? place + 1 : undefined}>
-              {place + 1}
+            <span className={classes.rank} data-rank={series.status === 'completed' && player.place && player.place <= 3 ? player.place : undefined}>
+              {series.status === 'completed' ? player.place ?? '–' : '–'}
             </span>
             <span className={classes.name} data-bot={player.bot || undefined}>
               {player.bot && <IconRobot size={13} />}
               {player.user_name ?? t('Unknown')}
             </span>
-            <span className={classes.points}>{player.points}</span>
           </div>
         ))}
       </div>

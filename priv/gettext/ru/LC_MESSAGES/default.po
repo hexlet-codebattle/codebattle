@@ -7985,3 +7985,63 @@ msgstr "Что может ассистент"
 
 msgid "What the application may do"
 msgstr "Что может приложение"
+
+msgid "Interrupted"
+msgstr "Прерван"
+
+msgid "No rounds yet"
+msgstr "Раундов пока нет"
+
+msgid "Latest round"
+msgstr "Последний раунд"
+
+msgid "Round history"
+msgstr "История раундов"
+
+msgid "Group stage"
+msgstr "Групповой этап"
+
+msgid "Placement stage %{stage}"
+msgstr "Стыковой этап %{stage}"
+
+msgid "Players who placed #%{place}"
+msgstr "Игроки с %{place}-го места"
+
+msgid "Placement group %{place}"
+msgstr "Стыковая группа %{place}"
+
+msgid "Group %{group}"
+msgstr "Группа %{group}"
+
+msgid "%{done} of %{total} games"
+msgstr "Матчи: %{done} из %{total}"
+
+msgid "Game %{n}: place %{place}"
+msgstr "Матч %{n}: место %{place}"
+
+msgid "Watch replays"
+msgstr "Смотреть повторы"
+
+msgid "Round standings"
+msgstr "Итоги раунда"
+
+msgid "Points are awarded when the round finishes."
+msgstr "Очки начислим после завершения раунда."
+
+msgid "No points were awarded for this round."
+msgstr "За этот раунд очки не начислены."
+
+msgid "Tournament standings"
+msgstr "Общий зачёт"
+
+msgid "Round %{round} · stage %{stage} · group %{group}"
+msgstr "Раунд %{round} · этап %{stage} · группа %{group}"
+
+msgid "Finish the tournament now? Submissions close and any remaining round is played."
+msgstr "Завершить турнир? Приём решений закроется, а оставшийся раунд будет сыгран."
+
+msgid "Points add up across completed rounds. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points."
+msgstr "Очки за завершённые раунды суммируются. Первое место приносит 1024 очка, каждое следующее — на одно меньше, минимум 1. Встроенные боты очков не получают."
+
+msgid "Each round awards points by final place. View the latest round to see how the groups are ranked."
+msgstr "Очки начисляются за итоговое место в раунде. В последнем раунде можно посмотреть места в группах."

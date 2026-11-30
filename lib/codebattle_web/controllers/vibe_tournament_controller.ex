@@ -4,6 +4,7 @@ defmodule CodebattleWeb.VibeTournamentController do
   alias Codebattle.Mcp.Oauth
   alias Codebattle.Vibe.Context
   alias CodebattleWeb.Frontend
+  alias CodebattleWeb.PublicApi.V1.Helpers
   alias CodebattleWeb.VibeImageController
   alias CodebattleWeb.VibeOg
 
@@ -65,10 +66,20 @@ defmodule CodebattleWeb.VibeTournamentController do
     |> render_vibe(%{"tournaments" => tournaments, "can_manage" => admin?(conn), "games" => games()})
   end
 
-  def show(conn, %{"id" => id}) do
-    with {:ok, id} <- CodebattleWeb.PublicApi.V1.Helpers.parse_id(id),
+  def show(conn, %{"id" => id} = params) do
+    with {:ok, id} <- Helpers.parse_id(id),
          %{} = tournament <- Context.get(id) do
-      page = Context.page(tournament, player_id(conn), Gettext.get_locale(CodebattleWeb.Gettext))
+      round =
+        case Helpers.parse_id(params["round"]) do
+          {:ok, number} -> number
+          _ -> nil
+        end
+
+      page =
+        Context.page(tournament, player_id(conn), Gettext.get_locale(CodebattleWeb.Gettext),
+          round: round,
+          history: params["history"] == "1"
+        )
 
       conn
       |> put_meta_tags(tournament_meta(tournament))
@@ -79,7 +90,8 @@ defmodule CodebattleWeb.VibeTournamentController do
         "stats" => page.stats,
         "standings" => page.standings,
         "final_standings" => page.final_standings,
-        "matches" => page.matches,
+        "round_view" => page.round_view,
+        "round_history" => page.round_history,
         "me" => page.me,
         "can_manage" => admin?(conn),
         # Raw texts for the admin editor (the page shows defaults when they are empty).

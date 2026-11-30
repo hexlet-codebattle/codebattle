@@ -66,7 +66,9 @@ defmodule CodebattleWeb.VibeTournamentControllerTest do
 
       players = for name <- ~w(alpha beta gamma delta), do: insert(:user, name: name)
 
-      ranked = fn placements ->
+      tournament = tournament |> Ecto.Changeset.change(wave: 1) |> Codebattle.Repo.update!()
+
+      ranked = fn placements, rotation ->
         Codebattle.Repo.insert!(%Match{
           tournament_id: tournament.id,
           mode: "ranked",
@@ -76,7 +78,7 @@ defmodule CodebattleWeb.VibeTournamentControllerTest do
           recording: <<"VIBE", 2, 2, 0::64, 0>>,
           submission_ids: [],
           user_ids: Enum.map(players, & &1.id),
-          schedule_key: "wave:#{System.unique_integer([:positive])}"
+          schedule_key: "1:0:0:#{rotation}"
         })
       end
 
@@ -86,8 +88,8 @@ defmodule CodebattleWeb.VibeTournamentControllerTest do
         |> Enum.map(fn {seat, place} -> %{"seat" => seat, "place" => place, "score" => 10 - place} end)
       end
 
-      ranked.(places.([3, 1, 2, 4]))
-      ranked.(places.([3, 2, 1, 4]))
+      ranked.(places.([3, 1, 2, 4]), 0)
+      ranked.(places.([3, 2, 1, 4]), 1)
       %{tournament: tournament, players: players}
     end
 
@@ -108,9 +110,10 @@ defmodule CodebattleWeb.VibeTournamentControllerTest do
       assert props["texts"] == nil
 
       [leader | _] = props["standings"]
-      assert %{"user_name" => "gamma", "points" => 6, "matches" => 2, "wins" => 2} = leader
-      [latest | _] = props["matches"]
-      assert [%{"user_name" => "gamma", "places" => [1], "points" => 3} | _] = latest["players"]
+      assert %{"user_name" => "gamma", "points" => 1024, "matches" => 2, "wins" => 2} = leader
+      assert %{"number" => 1, "groups" => [latest]} = props["round_view"]
+      assert [%{"user_name" => "gamma", "places" => [1, 1], "place" => 1} | _] = latest["players"]
+      assert props["round_history"] == nil
     end
 
     test "texts follow the viewer's language, all four of them", %{conn: conn} = context do
@@ -152,7 +155,7 @@ defmodule CodebattleWeb.VibeTournamentControllerTest do
         |> Map.fetch!("me")
 
       assert me.rank == 2
-      assert me.points == 3
+      assert me.points == 1023
       assert me.entered_submission_id == first.submission_id
 
       assert [%{version: 2, check_status: "queued", entered: false}, %{version: 1, check_status: "passed", entered: true}] =
@@ -259,7 +262,7 @@ defmodule CodebattleWeb.VibeTournamentControllerTest do
       assert player |> post("/api/v1/vibe/tournaments/#{id}/rounds") |> json_response(403)
       admin = log_in_user(conn, insert(:admin))
 
-      assert %{"round" => 1, "matches" => 8, "groups" => 1} =
+      assert %{"round" => 2, "matches" => 8, "groups" => 1} =
                admin |> post("/api/v1/vibe/tournaments/#{id}/rounds") |> json_response(201)
 
       assert %{"errors" => %{"base" => ["a round is still being played"]}} =
@@ -297,7 +300,7 @@ defmodule CodebattleWeb.VibeTournamentControllerTest do
     assert [%{map: 1, rotation: 0, open: true} | _] = series.games
     assert %{status: "running", open: false} = List.last(series.games)
     [leader | _] = series.players
-    assert %{user_name: "me", points: 21, wins: 7} = leader
+    assert %{user_name: "me", place: 1, wins: 7} = leader
     assert props["tournament"] == %{id: tournament.id, title: "Snakes"}
   end
 

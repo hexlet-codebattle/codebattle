@@ -6,6 +6,7 @@ defmodule Codebattle.Vibe.Context do
   alias Codebattle.Repo
   alias Codebattle.Vibe.Entry
   alias Codebattle.Vibe.Match
+  alias Codebattle.Vibe.Round
   alias Codebattle.Vibe.Submission
   alias Codebattle.Vibe.Task
   alias Codebattle.Vibe.Texts
@@ -79,7 +80,7 @@ defmodule Codebattle.Vibe.Context do
     cond do
       DateTime.after?(tournament.opens_at, now) -> "pending"
       DateTime.after?(tournament.closes_at, now) -> "active"
-      # Closed, the final is still to be queued by the hourly job.
+      # Submissions are closed. The last round may still be playing.
       true -> "finished"
     end
   end
@@ -91,11 +92,12 @@ defmodule Codebattle.Vibe.Context do
     end)
   end
 
-  @doc "Admin: close now and play the final (active -> finished)."
+  @doc "Admin: close submissions now and finish the remaining rounds."
   def finish_tournament(id, now \\ DateTime.utc_now()) do
     transition(id, ["active"], fn tournament ->
       tournament = tournament |> Ecto.Changeset.change(closes_at: now) |> Repo.update!()
-      queue_final(tournament)
+      close_if_ready(tournament, now)
+      Repo.get!(Tournament, id)
     end)
   end
 
@@ -103,6 +105,11 @@ defmodule Codebattle.Vibe.Context do
   def cancel_tournament(id) do
     transition(id, ["pending", "active"], fn tournament ->
       drop_pending_matches(tournament.id)
+
+      Repo.update_all(from(r in Round, where: r.tournament_id == ^id and r.status == "playing"),
+        set: [status: "canceled"]
+      )
+
       tournament |> Ecto.Changeset.change(state: "canceled", next_wave_at: nil) |> Repo.update!()
     end)
   end
@@ -115,6 +122,7 @@ defmodule Codebattle.Vibe.Context do
     with_tournament(id, fn tournament ->
       Oban.cancel_all_jobs(vibe_jobs(tournament.id))
       Repo.delete_all(from m in Match, where: m.tournament_id == ^tournament.id)
+      Repo.delete_all(from r in Round, where: r.tournament_id == ^tournament.id)
       Repo.delete_all(from e in Entry, where: e.tournament_id == ^tournament.id)
       Repo.delete_all(from s in Submission, where: s.tournament_id == ^tournament.id)
 
@@ -170,7 +178,7 @@ defmodule Codebattle.Vibe.Context do
   end
 
   @doc "Everything the tournament page shows; `user_id` is nil for guests."
-  def page(%Tournament{} = tournament, user_id, locale \\ "en") do
+  def page(%Tournament{} = tournament, user_id, locale \\ "en", options \\ []) do
     game = game_name(tournament)
     standings = standings(tournament.id)
     finals = standings(tournament.id, :final)
@@ -195,7 +203,8 @@ defmodule Codebattle.Vibe.Context do
       stats: stats(tournament.id),
       standings: standings,
       final_standings: finals,
-      matches: match_cards(tournament.id),
+      round_view: round_view(tournament, Keyword.get(options, :round)),
+      round_history: if(Keyword.get(options, :history), do: round_history(tournament)),
       me: user_id && player_state(tournament, user_id, if(finals == [], do: standings, else: finals))
     }
   end
@@ -213,29 +222,73 @@ defmodule Codebattle.Vibe.Context do
     }
   end
 
-  @doc """
-  Recent ranked results as series: the games one group played in one round (every map in every seat
-  rotation), or one final. Each player gets the points summed over the series and the place of
-  every game; every game keeps its replay.
-  """
-  def match_cards(id, limit \\ 12) do
+  defp round_view(tournament, requested) do
+    number =
+      if is_integer(requested) and requested > 0 and requested <= tournament.wave, do: requested, else: tournament.wave
+
+    if number > 0 do
+      id = tournament.id
+      round = Repo.get_by(Round, tournament_id: id, number: number)
+      cards = round_cards(id, number)
+      {status, table} = round_results(id, number, round)
+      names = user_names(Enum.map(table, & &1.user_id))
+
+      %{
+        number: number,
+        status: status,
+        standings: Enum.map(table, &Map.put(&1, :user_name, names[&1.user_id])),
+        groups: add_bands(cards, round)
+      }
+    end
+  end
+
+  defp round_results(_id, _number, %Round{status: "completed"} = round), do: {"completed", round_table(round)}
+  defp round_results(_id, _number, %Round{status: status}), do: {status, []}
+
+  defp round_results(id, number, nil) do
+    games = Repo.all(from(m in ranked_games(id), where: like(m.schedule_key, ^"#{number}:%")))
+
+    {series_status(games), legacy_table(games)}
+  end
+
+  defp add_bands(cards, nil), do: cards
+
+  defp add_bands(cards, round) do
+    bands =
+      round.groups
+      |> Enum.group_by(& &1["stage"])
+      |> Map.new(fn {stage, groups} ->
+        {stage, Map.new(Enum.with_index(groups, 1), fn {group, index} -> {index, group["band"]} end)}
+      end)
+
+    Enum.map(cards, fn card -> %{card | band: get_in(bands, [card.stage, card.group]) || []} end)
+  end
+
+  defp round_history(%{wave: 0}), do: []
+
+  defp round_history(tournament) do
+    statuses = Repo.all(from(r in Round, where: r.tournament_id == ^tournament.id, select: {r.number, r.status}))
+    statuses = Map.new(statuses)
+    for number <- tournament.wave..1//-1, do: %{number: number, status: Map.get(statuses, number)}
+  end
+
+  defp round_cards(id, number) do
     matches =
       Repo.all(
         from m in Match,
-          where: m.tournament_id == ^id and m.mode == "ranked" and m.status == "completed",
-          order_by: [desc: m.id],
-          limit: 400,
-          select: ^series_fields()
+          where: m.tournament_id == ^id and m.mode == "ranked" and like(m.schedule_key, ^"#{number}:%"),
+          order_by: m.id,
+          select: map(m, ^series_fields()),
+          select_merge: %{replay: not is_nil(m.recording)}
       )
 
     ids = matches |> Enum.flat_map(& &1.user_ids) |> Enum.reject(&is_nil/1) |> Enum.uniq()
-    names = from(u in Codebattle.User, where: u.id in ^ids, select: {u.id, u.name}) |> Repo.all() |> Map.new()
+    names = user_names(ids)
 
     matches
     |> Enum.group_by(&series_key/1)
     |> Enum.map(fn {key, games} -> series_card(key, Enum.sort_by(games, & &1.id), names) end)
-    |> Enum.sort_by(& &1.last_id, :desc)
-    |> Enum.take(limit)
+    |> Enum.sort_by(&{&1.stage, &1.group})
   end
 
   defp series_fields do
@@ -271,45 +324,66 @@ defmodule Codebattle.Vibe.Context do
     end
   end
 
+  defp round_number(key) do
+    case Integer.parse(key) do
+      {number, ":" <> _} -> number
+      _ -> nil
+    end
+  end
+
   defp series_card(key, games, names) do
-    rows = Enum.flat_map(games, &game_rows(&1, names))
+    {round, stage, group} =
+      case String.split(key, ":", parts: 2) do
+        [_, group] ->
+          {stage, group} = Round.group_numbers(group)
+          {round_number(key), stage, group}
+
+        _ ->
+          {nil, nil, nil}
+      end
 
     players =
-      rows
+      games
+      |> Enum.flat_map(&game_rows(&1, names))
       |> Enum.group_by(& &1.who)
       |> Enum.map(fn {who, results} ->
-        places = Enum.map(results, & &1.place)
+        player = hd(results)
 
         %{
           user_id: if(match?({:player, _}, who), do: elem(who, 1)),
-          user_name: hd(results).name,
-          bot: hd(results).bot,
-          points: places |> Enum.reject(&is_nil/1) |> Enum.map(&(4 - &1)) |> Enum.sum(),
-          wins: Enum.count(places, &(&1 == 1)),
-          places: places,
+          user_name: player.name,
+          bot: player.bot,
+          wins: Enum.count(results, &(&1.place == 1)),
+          places: Enum.map(results, & &1.place),
           seats: Enum.map(results, & &1.seat)
         }
       end)
-      |> Enum.sort_by(&{-&1.points, -&1.wins, &1.bot})
-
-    {round, group} =
-      case Enum.map(String.split(key, ":"), &Integer.parse/1) do
-        [{round, ""}, {group, ""}] -> {round, group + 1}
-        _ -> {nil, nil}
-      end
+      |> Enum.sort_by(fn player -> {player.bot, Round.result_key(player.places, player.user_id || player.user_name)} end)
+      |> Enum.with_index(1)
+      |> Enum.map(fn {player, place} -> Map.put(player, :place, if(!player.bot, do: place)) end)
 
     %{
       key: key,
       final: key == "final",
       round: round,
+      stage: stage,
       group: group,
+      band: [],
       mode: hd(games).mode,
       automatic: hd(games).automatic,
-      finished_at: List.last(games).updated_at,
-      last_id: List.last(games).id,
+      status: series_status(games),
+      replay_id: Enum.find_value(games, fn game -> game.status == "completed" && Map.get(game, :replay) && game.id end),
       games: Enum.map(games, &game_summary/1),
       players: players
     }
+  end
+
+  defp series_status(games) do
+    cond do
+      Enum.any?(games, &(not terminal?(&1))) -> "playing"
+      Enum.any?(games, &(&1.status == "infra_error")) -> "failed"
+      true -> "completed"
+    end
   end
 
   # Which map and which seat rotation a game of a series is, from its schedule key.
@@ -814,54 +888,117 @@ defmodule Codebattle.Vibe.Context do
   end
 
   def standings(tournament_id, stage \\ :qualifying) do
-    query =
-      from m in Match,
-        where:
-          m.tournament_id == ^tournament_id and m.mode == "ranked" and
-            m.status == "completed",
-        select: {m.user_ids, m.result}
+    rows =
+      case stage do
+        :final -> legacy_final(tournament_id)
+        :qualifying -> round_scores(tournament_id)
+      end
 
-    query =
-      if stage == :final,
-        do: from(m in query, where: like(m.schedule_key, "final:%")),
-        else: from(m in query, where: not like(m.schedule_key, "final:%"))
-
-    rows = Repo.all(query)
-
-    # 3 / 2 / 1 / 0 points for places 1-4, plus matches played and wins.
     totals =
-      Enum.reduce(rows, %{}, fn {users, result}, totals ->
-        Enum.reduce(get_in(result, ["result", "placements"]) || [], totals, &add_placement(&2, users, &1))
+      Enum.reduce(rows, %{}, fn row, totals ->
+        values = {row.points, row.matches, row.wins, [row.place]}
+
+        Map.update(totals, row.user_id, values, fn {points, matches, wins, places} ->
+          {points + row.points, matches + row.matches, wins + row.wins, [row.place | places]}
+        end)
       end)
 
-    names =
-      from(u in Codebattle.User, where: u.id in ^Map.keys(totals), select: {u.id, u.name}) |> Repo.all() |> Map.new()
+    names = user_names(Map.keys(totals))
 
     totals
-    |> Enum.sort_by(fn {user, {points, _matches, wins}} -> {-points, -wins, user} end)
-    |> Enum.map(fn {user, {points, matches, wins}} ->
+    |> Enum.sort_by(fn {user, {points, _matches, _wins, places}} -> {-points, Enum.sort(places), user} end)
+    |> Enum.map(fn {user, {points, matches, wins, _places}} ->
       %{user_id: user, user_name: names[user], points: points, matches: matches, wins: wins}
     end)
   end
 
-  defp add_placement(totals, users, %{"seat" => seat, "place" => place}) do
-    case Enum.at(users, seat - 1) do
-      # A built-in bot filled this seat: it takes the place but scores for nobody.
-      nil ->
-        totals
+  defp round_scores(id) do
+    rounds = Repo.all(from(r in Round, where: r.tournament_id == ^id and r.status == "completed"))
 
-      user ->
-        win = if place == 1, do: 1, else: 0
+    legacy =
+      id
+      |> ranked_games()
+      |> where([m], fragment("? ~ '^[0-9]+:[0-9]+(:|$)'", m.schedule_key) or like(m.schedule_key, "import:%"))
+      |> Repo.all()
+      |> Enum.group_by(&(round_number(&1.schedule_key) || &1.schedule_key))
+      |> Enum.flat_map(fn {_round, games} -> legacy_table(games) end)
 
-        Map.update(totals, user, {4 - place, 1, win}, fn {points, matches, wins} ->
-          {points + 4 - place, matches + 1, wins + win}
-        end)
+    Enum.flat_map(rounds, &round_table/1) ++ legacy
+  end
+
+  defp legacy_final(id) do
+    from(m in ranked_games(id), where: like(m.schedule_key, "final:%"))
+    |> Repo.all()
+    |> legacy_table()
+  end
+
+  defp ranked_games(id) do
+    from(m in Match,
+      where: m.tournament_id == ^id and m.mode == "ranked",
+      select: map(m, [:id, :schedule_key, :status, :submission_ids, :user_ids, :result])
+    )
+  end
+
+  defp legacy_table(games) do
+    if Enum.all?(games, &(terminal?(&1) and &1.status != "infra_error")) do
+      games
+      |> player_results()
+      |> Enum.sort_by(fn {id, places} -> {-Enum.sum(Enum.map(places, &(4 - &1))), -wins(places), id} end)
+      |> Enum.with_index(1)
+      |> Enum.map(fn {{id, places}, place} -> standings_row(id, place, length(places), wins(places)) end)
+    else
+      []
     end
   end
 
-  # Rounds: every entered player plays once, in groups of up to four; built-in bots fill the empty
-  # seats, so a round runs with any number of players. Admins start rounds by hand; the hourly
-  # job starts one when the entered versions changed since the last round. After closing, a final.
+  defp player_results(games) do
+    for %{status: "completed", result: result, user_ids: ids} <- games,
+        %{"seat" => seat, "place" => place} <- get_in(result, ["result", "placements"]) || [],
+        id = Enum.at(ids, seat - 1),
+        not is_nil(id),
+        reduce: %{} do
+      players -> Map.update(players, id, [place], &[place | &1])
+    end
+  end
+
+  defp wins(places), do: Enum.count(places, &(&1 == 1))
+
+  defp standings_row(id, place, matches, wins) do
+    %{user_id: id, place: place, points: Round.points(place), matches: matches, wins: wins}
+  end
+
+  defp round_table(round) do
+    Enum.map(round.placements, fn row -> standings_row(row["user_id"], row["place"], row["matches"], row["wins"]) end)
+  end
+
+  defp user_names(ids) do
+    from(u in Codebattle.User, where: u.id in ^ids, select: {u.id, u.name})
+    |> Repo.all()
+    |> Map.new()
+  end
+
+  @doc "Adds a preplayed demonstration round with a single recorded match."
+  def import_round(tournament_id, attrs) do
+    with_tournament(tournament_id, fn tournament ->
+      if round_running?(tournament_id), do: Repo.rollback(:round_running)
+
+      number = tournament.wave + 1
+
+      attrs =
+        Map.merge(attrs, %{
+          tournament_id: tournament_id,
+          mode: "ranked",
+          status: "completed",
+          schedule_key: "#{number}:0:0:0"
+        })
+
+      match = Repo.insert!(struct!(Match, attrs))
+
+      Repo.update!(Ecto.Changeset.change(tournament, wave: number, last_round_at: DateTime.utc_now()))
+
+      match
+    end)
+  end
 
   @doc "Starts a round now (admin button). Errors: :not_live, :round_running, :no_entries."
   def run_round(tournament_id, now \\ DateTime.utc_now()) do
@@ -875,20 +1012,29 @@ defmodule Codebattle.Vibe.Context do
     end)
   end
 
-  @doc "Hourly job: moves pending/active tournaments along the schedule, plays changed rounds and due finals."
+  @doc "Hourly job: start rounds for changed lineups and advance closing tournaments."
   def run_scheduled(now \\ DateTime.utc_now()) do
-    for tournament <- Repo.all(from t in Tournament, where: t.state in ["pending", "active"]) do
-      advance(tournament, status(tournament, now), now)
+    for id <- Repo.all(from t in Tournament, where: t.state in ["pending", "active"], select: t.id) do
+      with_tournament(id, &advance_scheduled(&1, now))
     end
   end
 
-  defp advance(tournament, "active", now) do
-    if tournament.state != "active", do: Repo.update!(Ecto.Changeset.change(tournament, state: "active"))
-    if changed?(tournament.id), do: run_round(tournament.id, now)
-  end
+  defp advance_scheduled(tournament, now) do
+    advance_round(tournament)
+    tournament = Repo.get!(Tournament, tournament.id)
 
-  defp advance(tournament, "finished", _now), do: finalize(tournament.id)
-  defp advance(_tournament, "pending", _now), do: :ok
+    case status(tournament, now) do
+      "active" ->
+        if tournament.state != "active", do: Repo.update!(Ecto.Changeset.change(tournament, state: "active"))
+        if not round_running?(tournament.id) and changed?(tournament.id), do: queue_round(tournament, now)
+
+      "finished" when tournament.state != "finished" ->
+        close_if_ready(tournament, now)
+
+      _ ->
+        :ok
+    end
+  end
 
   @doc "Whether the entered versions differ from the ones the last round used."
   def changed?(tournament_id) do
@@ -898,7 +1044,8 @@ defmodule Codebattle.Vibe.Context do
   end
 
   defp round_running?(id) do
-    Repo.exists?(from m in Match, where: m.tournament_id == ^id and m.mode == "ranked" and m.status not in ^@terminal)
+    Repo.exists?(from(r in Round, where: r.tournament_id == ^id and r.status == "playing")) or
+      Repo.exists?(from m in Match, where: m.tournament_id == ^id and m.mode == "ranked" and m.status not in ^@terminal)
   end
 
   defp fingerprint(entries) do
@@ -909,50 +1056,125 @@ defmodule Codebattle.Vibe.Context do
     |> then(&Base.encode16(:crypto.hash(:sha256, &1), case: :lower))
   end
 
-  # Duplicate format: every group of a round plays the same maps (seeds), and each map once per
-  # rotation of the seats, so every player starts from every position on every map. Luck of the
-  # map and of the starting spot cancels out; the strategy and the interaction stay.
   @seeds_per_round 2
 
   def seeds_per_round, do: @seeds_per_round
 
   defp queue_round(tournament, now) do
-    round = tournament.wave + 1
-    task = Repo.get!(Task, tournament.task_id)
+    number = tournament.wave + 1
     entries = entries(tournament)
-    groups = entries |> Enum.sort_by(&:erlang.phash2({round, &1.user_id})) |> balanced_groups()
-    seeds = for _ <- 1..@seeds_per_round, do: random_seed()
+    players = entries |> Enum.sort_by(&:erlang.phash2({number, &1.user_id})) |> Enum.map(& &1.id)
+    groups = players |> Round.groups([]) |> Enum.map(&Map.put(&1, "stage", 1))
 
-    count =
-      for {players, group} <- Enum.with_index(groups),
-          {seed, map} <- Enum.with_index(seeds),
-          {lineup, rotation} <- Enum.with_index(rotations(players)),
-          reduce: 0 do
-        count ->
-          enqueue(tournament, task, "ranked", lineup, %{schedule_key: "#{round}:#{group}:#{map}:#{rotation}"}, seed)
-          count + 1
-      end
+    round = Repo.insert!(%Round{tournament_id: tournament.id, number: number, groups: groups})
+    count = queue_stage(tournament, round)
 
     Repo.update!(
-      Ecto.Changeset.change(tournament, wave: round, last_round_at: now, round_fingerprint: fingerprint(entries))
+      Ecto.Changeset.change(tournament, wave: number, last_round_at: now, round_fingerprint: fingerprint(entries))
     )
 
-    %{round: round, matches: count, groups: length(groups)}
+    %{round: number, matches: count, groups: length(groups)}
   end
 
-  # As few groups of at most four as possible, sizes within one of each other: 5 players play 3 + 2,
-  # 9 play 3 + 3 + 3, never 4 + 1 with someone alone among bots. Groups reshuffle every round.
-  defp balanced_groups(players) do
-    count = div(length(players) + 3, 4)
-    {base, extra} = {div(length(players), count), rem(length(players), count)}
+  defp queue_stage(tournament, round) do
+    task = Repo.get!(Task, tournament.task_id)
+    groups = stage_groups(round)
+    ids = Enum.flat_map(groups, & &1["players"])
+    submissions = Map.new(Repo.all(from(s in Submission, where: s.id in ^ids)), &{&1.id, &1})
+    seeds = for _ <- 1..@seeds_per_round, do: random_seed()
 
-    {groups, []} =
-      Enum.map_reduce(0..(count - 1), players, fn index, rest ->
-        Enum.split(rest, if(index < extra, do: base + 1, else: base))
+    for {group, index} <- Enum.with_index(groups),
+        players = Enum.map(group["players"], &Map.fetch!(submissions, &1)),
+        {seed, map} <- Enum.with_index(seeds),
+        {lineup, rotation} <- Enum.with_index(rotations(players)),
+        reduce: 0 do
+      count ->
+        key = Round.group_key(round.number, round.stage, index)
+        enqueue(tournament, task, "ranked", lineup, %{schedule_key: "#{key}:#{map}:#{rotation}"}, seed)
+        count + 1
+    end
+  end
+
+  # Both the worker and scheduler can resume a stage. The tournament lock serializes progression.
+  def match_finished(%Match{mode: "ranked", tournament_id: id}) do
+    with_tournament(id, fn tournament ->
+      if advance_round(tournament) == :completed, do: close_if_ready(tournament, DateTime.utc_now())
+    end)
+  end
+
+  def match_finished(_match), do: :ok
+
+  defp advance_round(%{state: state} = tournament) when state in ["pending", "active"] do
+    case Repo.get_by(Round, tournament_id: tournament.id, number: tournament.wave, status: "playing") do
+      nil -> :ok
+      round -> advance_stage(tournament, round)
+    end
+  end
+
+  defp advance_round(_tournament), do: :ok
+
+  defp advance_stage(tournament, round) do
+    groups = stage_groups(round)
+    prefix = "#{round.number}:s#{round.stage}g%"
+    query = from(m in ranked_games(tournament.id), where: like(m.schedule_key, ^prefix))
+
+    if !Repo.exists?(from(m in query, where: m.status not in ^@terminal)) do
+      settle_stage(tournament, round, groups, Repo.all(query))
+    end
+  end
+
+  defp settle_stage(tournament, round, groups, games) do
+    cond do
+      Enum.any?(games, &(&1.status == "infra_error")) ->
+        Repo.update!(Ecto.Changeset.change(round, status: "failed"))
+        Repo.update!(Ecto.Changeset.change(tournament, round_fingerprint: nil))
+        :failed
+
+      length(games) == length(groups) * @seeds_per_round * 4 ->
+        series = Enum.group_by(games, &series_key/1)
+
+        stage_games =
+          groups
+          |> Enum.with_index()
+          |> Enum.map(fn {_group, index} -> Map.fetch!(series, Round.group_key(round.number, round.stage, index)) end)
+
+        {groups, placed} = Round.advance(groups, stage_games)
+        advance_or_complete(tournament, round, groups, round.placements ++ placed)
+
+      true ->
+        :ok
+    end
+  end
+
+  defp advance_or_complete(tournament, round, [], placed) do
+    prefix = "#{round.number}:%"
+    games = Repo.all(from(m in ranked_games(tournament.id), where: like(m.schedule_key, ^prefix)))
+    players = Map.new(for game <- games, {id, user} <- Enum.zip(game.submission_ids, game.user_ids), id, do: {id, user})
+    results = player_results(games)
+
+    placements =
+      placed
+      |> Enum.sort_by(& &1["path"])
+      |> Enum.with_index(1)
+      |> Enum.map(fn {entry, place} ->
+        id = Map.fetch!(players, entry["submission_id"])
+        places = Map.get(results, id, [])
+        %{"user_id" => id, "place" => place, "matches" => length(places), "wins" => wins(places)}
       end)
 
-    groups
+    Repo.update!(Ecto.Changeset.change(round, status: "completed", placements: placements))
+    :completed
   end
+
+  defp advance_or_complete(tournament, round, groups, placed) do
+    stage = round.stage + 1
+    history = round.groups ++ Enum.map(groups, &Map.put(&1, "stage", stage))
+    round = Repo.update!(Ecto.Changeset.change(round, groups: history, placements: placed, stage: stage))
+    queue_stage(tournament, round)
+    :playing
+  end
+
+  defp stage_groups(round), do: Enum.filter(round.groups, &(&1["stage"] == round.stage))
 
   # The four cyclic rotations of a group's seats; empty seats (nil) go to built-in bots.
   defp rotations(players) do
@@ -986,11 +1208,14 @@ defmodule Codebattle.Vibe.Context do
     seats
   end
 
-  defp finalize(tournament_id) do
-    with_tournament(tournament_id, fn tournament ->
-      if not round_running?(tournament.id), do: queue_final(tournament)
-      :ok
-    end)
+  defp close_if_ready(tournament, now) do
+    if status(tournament, now) == "finished" and not round_running?(tournament.id) do
+      if changed?(tournament.id) do
+        queue_round(tournament, now)
+      else
+        Repo.update!(Ecto.Changeset.change(tournament, next_wave_at: nil, state: "finished"))
+      end
+    end
   end
 
   defp entries(tournament) do
@@ -1001,28 +1226,6 @@ defmodule Codebattle.Vibe.Context do
         where: e.tournament_id == ^tournament.id,
         select: s
     )
-  end
-
-  defp queue_final(tournament) do
-    selected = Map.new(entries(tournament), &{&1.user_id, &1})
-    ranked = Enum.map(standings(tournament.id), & &1.user_id)
-
-    finalists =
-      (ranked ++ Enum.sort(Map.keys(selected))) |> Enum.uniq() |> Enum.take(4) |> Enum.map(&Map.fetch!(selected, &1))
-
-    if finalists != [] do
-      task = Repo.get!(Task, tournament.task_id)
-      seed = random_seed()
-
-      finalists
-      |> rotations()
-      |> Enum.with_index()
-      |> Enum.each(fn {lineup, rotation} ->
-        enqueue(tournament, task, "ranked", lineup, %{schedule_key: "final:#{rotation}"}, seed)
-      end)
-    end
-
-    Repo.update!(Ecto.Changeset.change(tournament, next_wave_at: nil, state: "finished"))
   end
 
   defp enqueue(tournament, task, mode, submissions, attrs, seed \\ nil) do

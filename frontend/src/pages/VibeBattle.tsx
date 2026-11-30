@@ -275,7 +275,7 @@ function FeaturedTournament({ featured, date }: { featured: Featured; date: (val
       <div className={classes.featuredBody}>
         <div className={classes.table}>
           <Text fw={700} mb="xs">
-            {stage === 'final' ? t('Final standings') : t('Qualification standings')}
+            {stage === 'final' ? t('Final standings') : t('Tournament standings')}
           </Text>
           {standings.length === 0 ? (
             <div className={classes.empty}>

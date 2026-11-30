@@ -20,7 +20,7 @@ defmodule Codebattle.Vibe.Worker do
       # Deleted by a tournament restart.
       is_nil(match) -> {:cancel, :match_deleted}
       not Client.configured?() -> {:snooze, 300}
-      Context.terminal?(match) -> :ok
+      Context.terminal?(match) -> publish(match)
       true -> dispatch(match, job)
     end
   end
@@ -79,13 +79,13 @@ defmodule Codebattle.Vibe.Worker do
         else: "The round will be retried at the next hourly run."
 
     error = %{"code" => code, "message" => message, "retry" => hint}
-    match |> Ecto.Changeset.change(status: "infra_error", result: %{"error" => error}) |> Repo.update!()
+    match = match |> Ecto.Changeset.change(status: "infra_error", result: %{"error" => error}) |> Repo.update!()
 
-    if match.mode == "ranked" do
+    if match.mode == "ranked" and not Regex.match?(~r/^\d+:s/, match.schedule_key || "") do
       Repo.update_all(from(t in Tournament, where: t.id == ^match.tournament_id), set: [round_fingerprint: nil])
     end
 
-    :ok
+    publish(match)
   end
 
   defp finish(match, outcome, bytes) do
@@ -94,6 +94,11 @@ defmodule Codebattle.Vibe.Worker do
       if is_map(outcome["recording"]), do: update_in(outcome, ["recording"], &Map.delete(&1, "data")), else: outcome
 
     {:ok, saved} = Repo.transaction(fn -> persist_outcome(match.id, outcome, bytes) end)
+    publish(saved)
+  end
+
+  defp publish(saved) do
+    Context.match_finished(saved)
 
     Phoenix.PubSub.broadcast(
       Codebattle.PubSub,

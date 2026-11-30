@@ -60,24 +60,28 @@ defmodule CodebattleWeb.VibeReplayController do
   defp replay_meta(match) do
     tournament = Context.get(match.tournament_id)
     series = Context.series(match)
-    winner = List.first(series.players)
 
     title =
       cond do
-        series.final -> gettext("Final")
-        series.round -> gettext("Round %{round} · group %{group}", round: series.round, group: series.group || 1)
-        true -> gettext("Match #%{id}", id: match.id)
+        series.final ->
+          gettext("Final")
+
+        series.round ->
+          gettext("Round %{round} · stage %{stage} · group %{group}",
+            round: series.round,
+            stage: series.stage || 1,
+            group: series.group || 1
+          )
+
+        true ->
+          gettext("Match #%{id}", id: match.id)
       end
 
     description =
       gettext("%{count} games · %{maps} maps × 4 starting seats",
         count: length(series.games),
         maps: series.games |> Enum.map(& &1.map) |> Enum.uniq() |> length()
-      ) <>
-        if(winner && winner.points > 0,
-          do: " · " <> gettext("Leader: %{name}, %{points} pts.", name: winner.user_name, points: winner.points),
-          else: ""
-        )
+      )
 
     CodebattleWeb.VibeOg.meta(
       "#{title} · #{tournament.title} · VibeBattle",

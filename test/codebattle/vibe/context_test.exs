@@ -5,6 +5,7 @@ defmodule Codebattle.Vibe.ContextTest do
 
   alias Codebattle.Vibe.Context
   alias Codebattle.Vibe.Match
+  alias Codebattle.Vibe.Round
 
   test "creates one private sandbox per immutable submission and requires a pass for entry" do
     user = insert(:user)
@@ -110,14 +111,16 @@ defmodule Codebattle.Vibe.ContextTest do
         |> Repo.update!()
       end
 
-      assert [%{user_id: id, points: 16, matches: 8, wins: 0}] = Context.standings(tournament.id)
+      assert [] = Context.standings(tournament.id)
+      Context.match_finished(hd(games))
+      assert [%{user_id: id, points: 1024, matches: 8, wins: 0}] = Context.standings(tournament.id)
       assert id == user.id
 
-      [series] = Context.match_cards(tournament.id)
+      assert %{round_view: %{groups: [series]}} = Context.page(Context.get(tournament.id), nil)
       assert %{round: 1, group: 1, final: false} = series
       assert length(series.games) == 8
       me = Enum.find(series.players, &(&1.user_id == user.id))
-      assert me.points == 16
+      assert me.place == 1
       assert me.places == List.duplicate(2, 8)
       assert Enum.any?(series.players, & &1.bot)
     end
@@ -138,13 +141,16 @@ defmodule Codebattle.Vibe.ContextTest do
 
       Enum.each(ranked(tournament), &(&1 |> change(status: "completed") |> Repo.update!()))
       Context.run_scheduled()
-      assert length(ranked(tournament)) == 16, "nothing changed, no new round"
+      assert length(ranked(tournament)) == 32, "placement stage only"
+      finish_games(ranked(tournament))
+      Context.run_scheduled()
+      assert length(ranked(tournament)) == 32, "nothing changed, no new round"
 
       {user, _} = hd(players)
       enter_player(tournament, user, "a2")
       assert Context.changed?(tournament.id)
       Context.run_scheduled()
-      assert length(ranked(tournament)) == 32
+      assert length(ranked(tournament)) == 48
       assert Context.get(tournament.id).wave == 2
     end
 
@@ -156,18 +162,96 @@ defmodule Codebattle.Vibe.ContextTest do
       assert sizes == [3]
     end
 
-    test "a closed tournament gets a final: one map, every seat rotation", %{tournament: tournament} do
-      user = insert(:user)
-      enter_player(tournament, user, "a")
+    test "five players play for each pair of places and get points once per round", %{tournament: tournament} do
+      for key <- ~w(a b c d e), do: enter_player(tournament, insert(:user), key)
+
+      assert {:ok, %{round: 1, groups: 2}} = Context.run_round(tournament.id)
+      groups = Enum.group_by(ranked(tournament), &Enum.at(String.split(&1.schedule_key, ":"), 1))
+      [first, second] = Enum.map(~w(s1g0 s1g1), fn key -> groups[key] |> hd() |> Map.fetch!(:user_ids) end)
+      finish_games(ranked(tournament))
+      assert [] = Context.standings(tournament.id)
+
+      playoff = tournament |> ranked() |> Enum.drop(16)
+      assert length(playoff) == 16
+
+      assert playoff |> Enum.at(0) |> Map.fetch!(:user_ids) |> Enum.reject(&is_nil/1) |> Enum.sort() ==
+               Enum.sort([Enum.min(Enum.reject(first, &is_nil/1)), Enum.min(Enum.reject(second, &is_nil/1))])
+
+      finish_games(playoff)
+      points = [1024, 1023, 1022, 1021, 1020]
+      assert Enum.map(Context.standings(tournament.id), & &1.points) == points
+
+      assert {:ok, %{round: 2}} = Context.run_round(tournament.id)
+      finish_games(Enum.drop(ranked(tournament), 32))
+      finish_games(Enum.drop(ranked(tournament), 48))
+
+      assert Enum.sum(Enum.map(Context.standings(tournament.id), & &1.points)) == 2 * Enum.sum(points)
+      assert %{round_view: %{number: 2}, round_history: nil} = Context.page(Context.get(tournament.id), nil)
+
+      assert %{round_view: %{number: 1, standings: standings}, round_history: [%{number: 2}, %{number: 1}]} =
+               Context.page(Context.get(tournament.id), nil, "en", round: 1, history: true)
+
+      assert Enum.map(standings, & &1.points) == points
+    end
+
+    test "seventeen players keep advancing through placement groups", %{tournament: tournament} do
+      for key <- 1..17, do: enter_player(tournament, insert(:user), to_string(key))
+
+      assert {:ok, %{round: 1, groups: 5, matches: 40}} = Context.run_round(tournament.id)
+      finish_games(ranked(tournament))
+      stage_two = Enum.drop(ranked(tournament), 40)
+      assert length(stage_two) == 56
+      finish_games(stage_two)
+      assert [] = Context.standings(tournament.id)
+
+      stage_three = Enum.drop(ranked(tournament), 96)
+      assert length(stage_three) == 48
+      finish_games(stage_three)
+
+      table = Context.standings(tournament.id)
+      assert length(table) == 17
+      assert Enum.map(table, & &1.points) == Enum.to_list(1024..1008//-1)
+
+      assert Enum.map([1, 2, 1023, 1024, 1025], &Round.points/1) == [1024, 1023, 2, 1, 1]
+    end
+
+    test "a late entry participates in the closing round", %{tournament: tournament} do
+      first = insert(:user)
+      late = insert(:user)
+      enter_player(tournament, first, "a")
+      assert {:ok, %{round: 1}} = Context.run_round(tournament.id)
+      finish_games(ranked(tournament))
+
+      enter_player(tournament, late, "b")
       tournament |> change(closes_at: DateTime.add(DateTime.utc_now(), -1)) |> Repo.update!()
 
       assert {:error, :not_live} = Context.run_round(tournament.id)
       Context.run_scheduled()
-      finals = ranked(tournament)
-      assert Enum.map(finals, & &1.schedule_key) == ~w(final:0 final:1 final:2 final:3)
-      assert finals |> Enum.map(& &1.spec["scenario"]["seed"]) |> Enum.uniq() |> length() == 1
-      assert Enum.map(finals, fn game -> Enum.find_index(game.user_ids, &(&1 == user.id)) end) == [0, 3, 2, 1]
+      closing = tournament |> ranked() |> Enum.drop(8)
+      assert length(closing) == 8
+      assert Enum.all?(closing, &(late.id in &1.user_ids))
+      finish_games(closing)
+      assert Context.get(tournament.id).state == "finished"
       assert is_nil(Context.get(tournament.id).next_wave_at)
+      assert Enum.any?(Context.standings(tournament.id), &(&1.user_id == late.id))
+    end
+
+    defp finish_games(games) do
+      for game <- games do
+        places =
+          game.user_ids
+          |> Enum.with_index(1)
+          |> Enum.reject(fn {user, _seat} -> is_nil(user) end)
+          |> Enum.sort()
+          |> Enum.with_index(1)
+          |> Enum.map(fn {{_user, seat}, place} -> %{"seat" => seat, "place" => place} end)
+
+        game
+        |> change(status: "completed", result: %{"result" => %{"placements" => places}})
+        |> Repo.update!()
+      end
+
+      Context.match_finished(hd(games))
     end
   end
 end

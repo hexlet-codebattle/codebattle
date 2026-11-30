@@ -16,7 +16,7 @@ defmodule CodebattleWeb.VibeChannel do
   end
 
   @impl true
-  def handle_info({:vibe_match_finished, %{mode: "ranked", status: "completed", id: id} = match}, socket) do
+  def handle_info({:vibe_match_finished, %{mode: "ranked", id: id} = match}, socket) do
     push(socket, "match_finished", %{id: id, schedule_key: match.schedule_key})
     {:noreply, socket}
   end

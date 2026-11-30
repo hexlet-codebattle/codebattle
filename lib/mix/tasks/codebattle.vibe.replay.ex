@@ -16,7 +16,6 @@ defmodule Mix.Tasks.Codebattle.Vibe.Replay do
   alias Codebattle.Repo
   alias Codebattle.User
   alias Codebattle.Vibe.Context
-  alias Codebattle.Vibe.Match
   alias Mix.Tasks.Codebattle.Vibe.Demo
 
   @players %{
@@ -43,20 +42,19 @@ defmodule Mix.Tasks.Codebattle.Vibe.Replay do
     tournament = Demo.ensure(title, game)
     users = Enum.map(@players[game], &player/1)
 
-    Repo.insert!(%Match{
-      tournament_id: tournament.id,
-      mode: "ranked",
-      status: "completed",
-      spec: %{
-        "game" => %{"name" => game, "rules_version" => 1, "engine_version" => Context.engine(game)},
-        "scenario" => %{"key" => "ranked", "max_turns" => 60}
-      },
-      result: summary(path),
-      recording: bytes,
-      submission_ids: [],
-      user_ids: Enum.map(users, & &1.id),
-      schedule_key: "import:#{System.unique_integer([:positive])}"
-    })
+    {:ok, match} =
+      Context.import_round(tournament.id, %{
+        spec: %{
+          "game" => %{"name" => game, "rules_version" => 1, "engine_version" => Context.engine(game)},
+          "scenario" => %{"key" => "ranked", "max_turns" => 60}
+        },
+        result: summary(path),
+        recording: bytes,
+        submission_ids: [],
+        user_ids: Enum.map(users, & &1.id)
+      })
+
+    match
   end
 
   defp game!(<<"VIBE", 1, _rest::binary>>), do: "depot_dash"

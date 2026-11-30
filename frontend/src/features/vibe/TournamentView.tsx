@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { Badge, Button, CopyButton, Group, Menu, SegmentedControl, Table, Tabs, Text, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
@@ -15,12 +15,10 @@ import {
   IconListNumbers,
   IconLogin,
   IconPencil,
-  IconPlayerPlay,
   IconPlayerTrackNext,
   IconPlayerPlayFilled,
   IconPlugConnected,
   IconRestore,
-  IconRobot,
   IconRocket,
   IconStarFilled,
   IconSwords,
@@ -37,28 +35,11 @@ import { Markdown } from '@/shared/Markdown';
 import { type LifecycleAction, lifecycle, type LocalizedText, runRound, updateTournament, VibeRequestError } from './api';
 import { CheckBadge, MyBots, type SandboxRun, type Submission } from './MyBots';
 import { TournamentEditor } from './TournamentEditor';
+import { type RoundHistory, type RoundView, TournamentRound } from './TournamentRound';
 import classes from './TournamentView.module.css';
 
 export type Status = 'pending' | 'active' | 'finished' | 'canceled';
 export type Standing = { user_id: number; user_name: string | null; points: number; matches: number; wins: number };
-/** One group's games in one round (every map in every seat rotation), or the final. */
-export type MatchCard = {
-  key: string;
-  final: boolean;
-  round: number | null;
-  group: number | null;
-  finished_at: string;
-  games: { id: number; key: string }[];
-  players: {
-    user_id: number | null;
-    user_name: string | null;
-    bot: boolean;
-    points: number;
-    wins: number;
-    places: (number | null)[];
-    seats: number[];
-  }[];
-};
 export type TournamentPageProps = {
   tournament: {
     id: number;
@@ -79,7 +60,8 @@ export type TournamentPageProps = {
   stats: { entries: number; players: number; submissions: number; matches: number };
   standings: Standing[];
   final_standings: Standing[];
-  matches: MatchCard[];
+  round_view: RoundView | null;
+  round_history: RoundHistory | null;
   me: {
     entered_submission_id: number | null;
     rank: number | null;
@@ -149,11 +131,11 @@ function Stat({ icon, value, label }: { icon: ReactNode; value: ReactNode; label
 
 export function TournamentView(props: TournamentPageProps) {
   const { t } = useTranslation();
-  const { tournament, stats, standings, final_standings: finals, matches, me, can_manage: canManage, texts } = props;
+  const { tournament, stats, standings, final_standings: finals, round_view: latestRound, round_history: roundHistory, me, can_manage: canManage, texts } = props;
   const now = useNow();
   const [stage, setStage] = useState<'qualifying' | 'final'>(finals.length > 0 ? 'final' : 'qualifying');
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState<string | null>('leaderboard');
+  const [tab, setTab] = useState<string | null>(roundHistory ? 'matches' : 'leaderboard');
   const [starting, setStarting] = useState(false);
   const guest = !props.current_user || props.current_user.is_guest;
 
@@ -161,7 +143,7 @@ export function TournamentView(props: TournamentPageProps) {
     const confirmations: Partial<Record<LifecycleAction, string>> = {
       restart: t('Restart the tournament? Every participant, bot version and match is deleted. The tournament settings and the task stay.'),
       cancel: t('Cancel the tournament? It stops taking bots and playing rounds.'),
-      finish: t('Finish the tournament now? Submissions close and the final starts.'),
+      finish: t('Finish the tournament now? Submissions close and any remaining round is played.'),
     };
     const question = confirmations[action];
     if (question && !window.confirm(question)) return;
@@ -189,7 +171,7 @@ export function TournamentView(props: TournamentPageProps) {
   // Live: reload results when a ranked match finishes.
   useChannel(`vibe:tournament:${tournament.id}`, {
     events: {
-      match_finished: () => router.reload({ only: ['standings', 'final_standings', 'matches', 'stats', 'me', 'tournament'] }),
+      match_finished: () => router.reload({ only: ['standings', 'final_standings', 'round_view', 'round_history', 'stats', 'me', 'tournament'] }),
     },
   });
 
@@ -305,7 +287,7 @@ export function TournamentView(props: TournamentPageProps) {
               </>
             )}
           </Group>
-          {status === 'active' && (
+          {(status === 'active' || tournament.round_running) && (
             <Text size="sm" c="dimmed">
               {tournament.round_running
                 ? t('Round %{round} is being played right now.', { round: tournament.round })
@@ -335,7 +317,7 @@ export function TournamentView(props: TournamentPageProps) {
                 {t('Leaderboard')}
               </Tabs.Tab>
               <Tabs.Tab value="matches" leftSection={<IconSwords size={16} />}>
-                {t('Matches')} <span className={classes.count}>{stats.matches}</span>
+                {t('Rounds')}
               </Tabs.Tab>
               {me && (
                 <Tabs.Tab value="bots" leftSection={<IconRocket size={16} />}>
@@ -356,7 +338,12 @@ export function TournamentView(props: TournamentPageProps) {
             <Tabs.Panel value="leaderboard" pt="md">
               <div className={classes.panel}>
                 <Group justify="space-between" mb="sm">
-                  <Text fw={700}>{stage === 'final' ? t('Final standings') : t('Qualification standings')}</Text>
+                  <Text fw={700}>{stage === 'final' ? t('Final standings') : t('Tournament standings')}</Text>
+                  {latestRound && (
+                    <Button size="compact-sm" variant="subtle" color="grape" onClick={() => setTab('matches')}>
+                      {roundHistory ? t('Round history') : t('Latest round')}
+                    </Button>
+                  )}
                   {finals.length > 0 && (
                     <SegmentedControl
                       size="xs"
@@ -364,7 +351,7 @@ export function TournamentView(props: TournamentPageProps) {
                       onChange={(value) => setStage(value as 'qualifying' | 'final')}
                       data={[
                         { value: 'final', label: t('Final') },
-                        { value: 'qualifying', label: t('Qualification') },
+                        { value: 'qualifying', label: t('Tournament') },
                       ]}
                     />
                   )}
@@ -419,79 +406,13 @@ export function TournamentView(props: TournamentPageProps) {
                   </Table>
                 )}
                 <Text size="xs" c="dimmed" mt="sm">
-                  {t('Every round, each group plays the same maps from every starting seat: 3 / 2 / 1 / 0 points per game for places 1–4. Ties break on wins.')}
+                  {t('Points add up across completed rounds. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points.')}
                 </Text>
               </div>
             </Tabs.Panel>
 
             <Tabs.Panel value="matches" pt="md">
-              {matches.length === 0 ? (
-                <div className={`${classes.panel} ${classes.empty}`}>
-                  <IconSwords size={32} stroke={1.4} />
-                  <Text fw={600}>{t('No matches played yet')}</Text>
-                </div>
-              ) : (
-                <div className={classes.matches}>
-                  {matches.map((series) => (
-                    <Link key={series.key} href={`/vibe/matches/${series.games[0]?.id}`} className={classes.seriesCard}>
-                      <div className={classes.seriesHead}>
-                        <div>
-                          <Text fw={800} size="sm">
-                            {series.final
-                              ? t('Final')
-                              : series.round
-                                ? t('Round %{round} · group %{group}', { round: series.round, group: series.group ?? 1 })
-                                : t('Match #%{id}', { id: series.games[0]?.id })}
-                          </Text>
-                          <Text size="xs" c="dimmed">
-                            {t('%{count} games', { count: series.games.length })} · {formatAgo(series.finished_at)}
-                          </Text>
-                        </div>
-                        {series.final && (
-                          <Badge size="sm" color="yellow" variant="filled">
-                            {t('Final')}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className={classes.seriesRows}>
-                        {series.players.map((player, index) => (
-                          <div
-                            key={`${player.user_id ?? player.user_name}`}
-                            className={classes.seriesRow}
-                            data-mine={(player.user_id !== null && player.user_id === myId) || undefined}
-                          >
-                            <Rank rank={index + 1} />
-                            <span className={classes.seriesPlayer}>
-                              <span className={classes.playerName} data-bot={player.bot || undefined}>
-                                {player.bot && <IconRobot size={13} />} {player.user_name ?? t('Unknown')}
-                              </span>
-                              <span className={classes.places}>
-                                {player.places.map((place, game) => (
-                                  <span
-                                    key={game}
-                                    className={classes.placeDot}
-                                    data-place={place ?? undefined}
-                                    title={t('Game %{n}: place %{place}, seat %{seat}', { n: game + 1, place: place ?? '–', seat: player.seats[game] })}
-                                  >
-                                    {place ?? '–'}
-                                  </span>
-                                ))}
-                              </span>
-                            </span>
-                            <span className={classes.seriesPoints}>
-                              {player.points}
-                              <small>{t('pts')}</small>
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                      <span className={classes.seriesOpen}>
-                        <IconPlayerPlay size={14} /> {t('Open the round')}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
+              <TournamentRound tournamentId={tournament.id} round={latestRound} history={roundHistory} currentUserId={myId} />
             </Tabs.Panel>
 
             {me && (
@@ -530,7 +451,7 @@ export function TournamentView(props: TournamentPageProps) {
               <li>{t('Connect your AI assistant with your personal link.')}</li>
               <li>{t('Ask it to read the rules and write a bot.')}</li>
               <li>{t('Each version plays a full check game. Make the one you like active.')}</li>
-              <li>{t('Hourly rounds add points until the tournament closes.')}</li>
+              <li>{t('Each round awards points by final place. View the latest round to see how the groups are ranked.')}</li>
             </ol>
             <Button component="a" href="/mcp#connect" variant="light" color="grape" fullWidth mt="sm" leftSection={<IconPlugConnected size={16} />}>
               {t('Get my connection link')}

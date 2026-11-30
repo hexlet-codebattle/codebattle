@@ -28,11 +28,17 @@ defmodule Mix.Tasks.Codebattle.Vibe.ReplayTest do
 
     [winner | _] = Context.standings(match.tournament_id)
     assert winner.user_name == "hunter.py"
-    assert winner.points == 3
+    assert winner.points == 1024
+
+    assert %{round_view: %{number: 1, groups: [%{replay_id: id}]}} =
+             Context.page(Context.get(match.tournament_id), nil)
+
+    assert id == match.id
 
     # A second import reuses the demo tournament and players.
     again = Replay.import!(path)
     assert again.tournament_id == match.tournament_id
     assert again.user_ids == match.user_ids
+    assert [%{user_name: "hunter.py", points: 2048} | _] = Context.standings(match.tournament_id)
   end
 end

@@ -220,7 +220,7 @@
 
 .player {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding: 3px 8px 3px 4px;
@@ -241,13 +241,6 @@
   color: inherit;
   text-decoration: none;
   transition: border-color 120ms, box-shadow 120ms, transform 120ms;
-}
-
-.seriesCard:hover {
-  border-color: var(--vibe);
-  box-shadow: 0 10px 30px color-mix(in srgb, var(--vibe) 14%, transparent);
-  transform: translateY(-2px);
-  text-decoration: none;
 }
 
 .seriesHead {
@@ -303,22 +296,6 @@
 .placeDot[data-place='1'] { background: #fcc419; color: #3d2c00; }
 .placeDot[data-place='2'] { background: #ced4da; color: #212529; }
 .placeDot[data-place='3'] { background: #e8a46b; color: #3b1e00; }
-
-.seriesPoints {
-  display: grid;
-  justify-items: end;
-  font-family: var(--mantine-font-family-monospace);
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.seriesPoints small {
-  color: var(--mantine-color-dimmed);
-  font-family: var(--mantine-font-family);
-  font-size: 10px;
-  font-weight: 600;
-}
 
 .seriesOpen {
   display: inline-flex;
@@ -487,4 +464,40 @@
   .live {
     animation: none;
   }
+}
+
+.round,
+.roundStage {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+}
+
+.round {
+  gap: var(--mantine-spacing-lg);
+}
+
+.stageArrow {
+  color: var(--mantine-color-grape-5);
+  justify-self: center;
+}
+
+.roundHistory {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.roundHistory a {
+  padding: 4px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  color: inherit;
+  font-size: var(--mantine-font-size-sm);
+  text-decoration: none;
+}
+
+.roundHistory a:hover,
+.roundHistory a[aria-current='page'] {
+  border-color: var(--mantine-color-grape-5);
 }

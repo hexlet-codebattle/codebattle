@@ -6,7 +6,7 @@ defmodule Codebattle.Vibe.Scheduler do
 
   @impl Oban.Worker
   def perform(_job) do
-    # Hourly: a round where the entered versions changed since the last one, then due finals.
+    # Hourly: play a round for changed entries and allow closing tournaments to settle.
     if Codebattle.Vibe.Client.configured?(), do: Context.run_scheduled()
 
     :ok
