@@ -179,13 +179,19 @@ defmodule Codebattle.Vibe.ContextTest do
 
       finish_games(playoff)
       points = [1024, 1023, 1022, 1021, 1020]
-      assert Enum.map(Context.standings(tournament.id), & &1.points) == points
+      first_standings = Context.standings(tournament.id)
+      assert Enum.map(first_standings, & &1.points) == points
+      assert Enum.all?(first_standings, &(&1.rounds == 1))
 
       assert {:ok, %{round: 2}} = Context.run_round(tournament.id)
       finish_games(Enum.drop(ranked(tournament), 32))
-      finish_games(Enum.drop(ranked(tournament), 48))
+      assert Context.standings(tournament.id) == first_standings
+      finish_games(Enum.drop(ranked(tournament), 48), :desc)
 
-      assert Enum.sum(Enum.map(Context.standings(tournament.id), & &1.points)) == 2 * Enum.sum(points)
+      latest = Context.standings(tournament.id)
+      assert Enum.map(latest, & &1.points) == points
+      assert Enum.all?(latest, &(&1.rounds == 2))
+      refute hd(latest).user_id == hd(first_standings).user_id
       assert %{round_view: %{number: 2}, round_history: nil} = Context.page(Context.get(tournament.id), nil)
 
       assert %{round_view: %{number: 1, standings: standings}, round_history: [%{number: 2}, %{number: 1}]} =
@@ -230,19 +236,24 @@ defmodule Codebattle.Vibe.ContextTest do
       closing = tournament |> ranked() |> Enum.drop(8)
       assert length(closing) == 8
       assert Enum.all?(closing, &(late.id in &1.user_ids))
-      finish_games(closing)
+      first_id = first.id
+      late_id = late.id
+      assert [%{user_id: ^first_id, points: 1024, rounds: 1}] = Context.standings(tournament.id)
+      finish_games(closing, :desc)
       assert Context.get(tournament.id).state == "finished"
       assert is_nil(Context.get(tournament.id).next_wave_at)
-      assert Enum.any?(Context.standings(tournament.id), &(&1.user_id == late.id))
+
+      assert [%{user_id: ^late_id, points: 1024, rounds: 1}, %{user_id: ^first_id, points: 1023, rounds: 2}] =
+               Context.standings(tournament.id)
     end
 
-    defp finish_games(games) do
+    defp finish_games(games, order \\ :asc) do
       for game <- games do
         places =
           game.user_ids
           |> Enum.with_index(1)
           |> Enum.reject(fn {user, _seat} -> is_nil(user) end)
-          |> Enum.sort()
+          |> Enum.sort(order)
           |> Enum.with_index(1)
           |> Enum.map(fn {{_user, seat}, place} -> %{"seat" => seat, "place" => place} end)
 

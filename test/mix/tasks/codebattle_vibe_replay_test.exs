@@ -39,6 +39,6 @@ defmodule Mix.Tasks.Codebattle.Vibe.ReplayTest do
     again = Replay.import!(path)
     assert again.tournament_id == match.tournament_id
     assert again.user_ids == match.user_ids
-    assert [%{user_name: "hunter.py", points: 2048} | _] = Context.standings(match.tournament_id)
+    assert [%{user_name: "hunter.py", points: 1024, rounds: 2} | _] = Context.standings(match.tournament_id)
   end
 end

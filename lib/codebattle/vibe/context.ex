@@ -888,32 +888,44 @@ defmodule Codebattle.Vibe.Context do
   end
 
   def standings(tournament_id, stage \\ :qualifying) do
-    rows =
-      case stage do
-        :final -> legacy_final(tournament_id)
-        :qualifying -> round_scores(tournament_id)
-      end
+    tables = if stage == :final, do: [legacy_final(tournament_id)], else: round_tables(tournament_id)
+    latest = tables |> Enum.find([], &(&1 != [])) |> Map.new(&{&1.user_id, &1})
 
     totals =
-      Enum.reduce(rows, %{}, fn row, totals ->
-        values = {row.points, row.matches, row.wins, [row.place]}
-
-        Map.update(totals, row.user_id, values, fn {points, matches, wins, places} ->
-          {points + row.points, matches + row.matches, wins + row.wins, [row.place | places]}
+      tables
+      |> Enum.concat()
+      |> Enum.reduce(%{}, fn row, totals ->
+        Map.update(totals, row.user_id, {1, row.matches, row.wins}, fn {rounds, matches, wins} ->
+          {rounds + 1, matches + row.matches, wins + row.wins}
         end)
       end)
 
     names = user_names(Map.keys(totals))
 
     totals
-    |> Enum.sort_by(fn {user, {points, _matches, _wins, places}} -> {-points, Enum.sort(places), user} end)
-    |> Enum.map(fn {user, {points, matches, wins, _places}} ->
-      %{user_id: user, user_name: names[user], points: points, matches: matches, wins: wins}
+    |> Enum.sort_by(fn {user, _totals} ->
+      case latest[user] do
+        nil -> {1, 0, user}
+        row -> {0, row.place, user}
+      end
+    end)
+    |> Enum.map(fn {user, {rounds, matches, wins}} ->
+      %{
+        user_id: user,
+        user_name: names[user],
+        points: get_in(latest, [user, :points]) || 0,
+        rounds: rounds,
+        matches: matches,
+        wins: wins
+      }
     end)
   end
 
-  defp round_scores(id) do
-    rounds = Repo.all(from(r in Round, where: r.tournament_id == ^id and r.status == "completed"))
+  defp round_tables(id) do
+    rounds =
+      from(r in Round, where: r.tournament_id == ^id and r.status == "completed")
+      |> Repo.all()
+      |> Enum.map(&{{&1.number, 0}, round_table(&1)})
 
     legacy =
       id
@@ -921,9 +933,14 @@ defmodule Codebattle.Vibe.Context do
       |> where([m], fragment("? ~ '^[0-9]+:[0-9]+(:|$)'", m.schedule_key) or like(m.schedule_key, "import:%"))
       |> Repo.all()
       |> Enum.group_by(&(round_number(&1.schedule_key) || &1.schedule_key))
-      |> Enum.flat_map(fn {_round, games} -> legacy_table(games) end)
+      |> Enum.map(fn
+        {number, games} when is_integer(number) -> {{number, 0}, legacy_table(games)}
+        {_original_import_key, [game]} -> {{0, game.id}, legacy_table([game])}
+      end)
 
-    Enum.flat_map(rounds, &round_table/1) ++ legacy
+    (rounds ++ legacy)
+    |> Enum.sort_by(&elem(&1, 0), :desc)
+    |> Enum.map(&elem(&1, 1))
   end
 
   defp legacy_final(id) do

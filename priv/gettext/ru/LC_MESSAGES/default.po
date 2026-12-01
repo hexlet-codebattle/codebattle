@@ -8040,8 +8040,8 @@ msgstr "Раунд %{round} · этап %{stage} · группа %{group}"
 msgid "Finish the tournament now? Submissions close and any remaining round is played."
 msgstr "Завершить турнир? Приём решений закроется, а оставшийся раунд будет сыгран."
 
-msgid "Points add up across completed rounds. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points."
-msgstr "Очки за завершённые раунды суммируются. Первое место приносит 1024 очка, каждое следующее — на одно меньше, минимум 1. Встроенные боты очков не получают."
+msgid "Points come from the latest completed round. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points."
+msgstr "В зачёт идут очки последнего завершённого раунда. Первое место приносит 1024 очка, каждое следующее — на одно меньше, минимум 1. Встроенные боты очков не получают."
 
 msgid "Each round awards points by final place. View the latest round to see how the groups are ranked."
 msgstr "Очки начисляются за итоговое место в раунде. В последнем раунде можно посмотреть места в группах."

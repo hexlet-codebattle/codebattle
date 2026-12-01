@@ -8224,8 +8224,8 @@ msgstr "第 %{round} 轮 · 阶段 %{stage} · 第 %{group} 组"
 msgid "Finish the tournament now? Submissions close and any remaining round is played."
 msgstr "现在结束赛事？提交将关闭，剩余轮次会继续进行。"
 
-msgid "Points add up across completed rounds. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points."
-msgstr "已完成轮次的积分会累加。第一名得 1024 分，之后每降一名少 1 分，最低 1 分。内置机器人不获积分。"
+msgid "Points come from the latest completed round. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points."
+msgstr "积分取自最近结束的一轮。第一名得 1024 分，之后每降一名少 1 分，最低 1 分。内置机器人不获积分。"
 
 msgid "Each round awards points by final place. View the latest round to see how the groups are ranked."
 msgstr "每轮按最终名次发放积分。打开最新一轮可查看小组排名。"

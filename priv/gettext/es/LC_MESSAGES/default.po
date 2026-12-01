@@ -8578,8 +8578,8 @@ msgstr "Ronda %{round} · fase %{stage} · grupo %{group}"
 msgid "Finish the tournament now? Submissions close and any remaining round is played."
 msgstr "¿Terminar el torneo ahora? Se cierran los envíos y se juega la ronda pendiente."
 
-msgid "Points add up across completed rounds. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points."
-msgstr "Los puntos de las rondas terminadas se suman. El primer puesto otorga 1024 puntos y cada puesto siguiente, uno menos, con un mínimo de 1. Los bots de referencia no reciben puntos."
+msgid "Points come from the latest completed round. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points."
+msgstr "Los puntos corresponden a la última ronda terminada. El primer puesto otorga 1024 puntos y cada puesto siguiente, uno menos, con un mínimo de 1. Los bots de referencia no reciben puntos."
 
 msgid "Each round awards points by final place. View the latest round to see how the groups are ranked."
 msgstr "Cada ronda otorga puntos según el puesto final. Consulta la última ronda para ver la clasificación de los grupos."

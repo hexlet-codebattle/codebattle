@@ -39,7 +39,7 @@ import { type RoundHistory, type RoundView, TournamentRound } from './Tournament
 import classes from './TournamentView.module.css';
 
 export type Status = 'pending' | 'active' | 'finished' | 'canceled';
-export type Standing = { user_id: number; user_name: string | null; points: number; matches: number; wins: number };
+export type Standing = { user_id: number; user_name: string | null; points: number; rounds: number; matches: number; wins: number };
 export type TournamentPageProps = {
   tournament: {
     id: number;
@@ -370,6 +370,7 @@ export function TournamentView(props: TournamentPageProps) {
                       <Table.Tr>
                         <Table.Th w={52}>#</Table.Th>
                         <Table.Th>{t('Player')}</Table.Th>
+                        <Table.Th ta="right">{t('Rounds')}</Table.Th>
                         <Table.Th ta="right">{t('Matches')}</Table.Th>
                         <Table.Th ta="right">{t('Wins')}</Table.Th>
                         <Table.Th ta="right">{t('Points')}</Table.Th>
@@ -392,6 +393,9 @@ export function TournamentView(props: TournamentPageProps) {
                             )}
                           </Table.Td>
                           <Table.Td ta="right" ff="monospace">
+                            {entry.rounds}
+                          </Table.Td>
+                          <Table.Td ta="right" ff="monospace">
                             {entry.matches}
                           </Table.Td>
                           <Table.Td ta="right" ff="monospace">
@@ -406,7 +410,7 @@ export function TournamentView(props: TournamentPageProps) {
                   </Table>
                 )}
                 <Text size="xs" c="dimmed" mt="sm">
-                  {t('Points add up across completed rounds. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points.')}
+                  {t('Points come from the latest completed round. First place earns 1024 points, then one fewer point per place, with a minimum of 1. Reference bots earn no points.')}
                 </Text>
               </div>
             </Tabs.Panel>

@@ -28,6 +28,8 @@ export type RoundView = {
   }[];
 };
 
+const roundProps = ['round_view', 'round_history'];
+
 const statuses = {
   playing: 'Playing',
   completed: 'Completed',
@@ -69,11 +71,11 @@ export function TournamentRound({
             </Badge>
           </Group>
           {history ? (
-            <Text component={Link} href={path} preserveState size="sm" c="grape">
+            <Text component={Link} href={path} only={roundProps} preserveState preserveScroll size="sm" c="grape">
               {t('Latest round')}
             </Text>
           ) : (
-            <Text component={Link} href={`${path}?history=1&round=${round.number}`} preserveState size="sm" c="grape">
+            <Text component={Link} href={`${path}?history=1&round=${round.number}`} only={roundProps} preserveState preserveScroll size="sm" c="grape">
               {t('Round history')}
             </Text>
           )}
@@ -84,7 +86,9 @@ export function TournamentRound({
               <Link
                 key={entry.number}
                 href={`${path}?history=1&round=${entry.number}`}
+                only={roundProps}
                 preserveState
+                preserveScroll
                 aria-current={entry.number === round.number ? 'page' : undefined}
               >
                 {t('Round %{round}', { round: entry.number })}

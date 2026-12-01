@@ -110,10 +110,28 @@ defmodule CodebattleWeb.VibeTournamentControllerTest do
       assert props["texts"] == nil
 
       [leader | _] = props["standings"]
-      assert %{"user_name" => "gamma", "points" => 1024, "matches" => 2, "wins" => 2} = leader
+      assert %{"user_name" => "gamma", "points" => 1024, "rounds" => 1, "matches" => 2, "wins" => 2} = leader
       assert %{"number" => 1, "groups" => [latest]} = props["round_view"]
       assert [%{"user_name" => "gamma", "places" => [1, 1], "place" => 1} | _] = latest["players"]
       assert props["round_history"] == nil
+    end
+
+    test "round selection returns only the round props on a partial visit", %{conn: conn, tournament: tournament} do
+      path = "/vibe/tournaments/#{tournament.id}"
+      initial = get(conn, path)
+
+      props =
+        conn
+        |> put_req_header("x-inertia", "true")
+        |> put_req_header("x-inertia-version", initial.private.inertia_version)
+        |> put_req_header("x-inertia-partial-component", "VibeTournament")
+        |> put_req_header("x-inertia-partial-data", "round_view,round_history")
+        |> get(path <> "?history=1&round=1")
+        |> inertia_props()
+
+      assert %{"round_view" => %{number: 1}, "round_history" => [%{number: 1}]} = props
+      refute Map.has_key?(props, "standings")
+      refute Map.has_key?(props, "tournament")
     end
 
     test "texts follow the viewer's language, all four of them", %{conn: conn} = context do
