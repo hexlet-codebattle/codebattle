@@ -63,6 +63,6 @@
     git merge upstream/master
 ```
 
-[Подробные инструкции по работе с PR](https://help.github.com/categories/collaborating-with-issues-and-pull-requests)
+[Подробные инструкции по работе с PR](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests)
 
 ### Спасибо за помощь `!`
