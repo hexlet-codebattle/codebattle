@@ -135,6 +135,10 @@ jobs:
         run: pnpm run test:completions
         working-directory: ./frontend
 
+      - name: Frontend settings tests
+        run: pnpm run test:settings
+        working-directory: ./frontend
+
       - name: Frontend build
         run: pnpm run build
         working-directory: ./frontend

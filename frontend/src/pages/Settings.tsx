@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { useScrollSpy } from '@mantine/hooks';
+import { useSettingsScrollSpy } from '@/features/settings/useSettingsScrollSpy';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -49,12 +49,7 @@ export default function Settings() {
   const saved = (fields: SettingsResponse) => patch(fields);
 
   // Section anchors (and their nav labels) come from the rendered cards.
-  const spy = useScrollSpy({
-    selector: '[data-settings-anchor]',
-    getValue: (element) => element.dataset.label ?? '',
-    getDepth: () => 1,
-    offset: 90,
-  });
+  const spy = useSettingsScrollSpy();
 
   return (
     <AppLayout>
@@ -72,7 +67,7 @@ export default function Settings() {
               data-danger={heading.id === 'danger' || undefined}
               onClick={(event) => {
                 event.preventDefault();
-                heading.getNode().scrollIntoView({ behavior: 'smooth', block: 'start' });
+                spy.scrollToSection(index);
                 history.replaceState(null, '', `#${heading.id}`);
               }}
             >
