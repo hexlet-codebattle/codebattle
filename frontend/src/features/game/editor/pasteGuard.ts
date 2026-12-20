@@ -3,6 +3,7 @@ import { notifications } from '@mantine/notifications';
 import { t } from '@/i18n';
 
 import type { monaco } from './monaco';
+import { type ContentChangeEvent, changeOrigins } from './telemetry';
 
 type Editor = monaco.editor.IStandaloneCodeEditor;
 type Blocked = 'paste_blocked' | 'drop_blocked';
@@ -29,12 +30,18 @@ function remember(text: string) {
   if (snippets.length > MAX_SNIPPETS) snippets.shift();
 }
 
-function allowed(editor: Editor, text: string) {
+function allowed(editor: Editor, text: string, current = editor.getModel()?.getValue() ?? '') {
   const value = normalize(text);
   if (!value || snippets.includes(value)) return true;
   // Moving code around inside the editor (copied before a reload, say) is fine too.
-  return normalize(editor.getModel()?.getValue() ?? '').includes(value);
+  return normalize(current).includes(value);
 }
+
+// More text in one edit than a key or an IME word commit makes: a paste that came in as typing.
+const looksPasted = (text: string) => {
+  const value = text.trim();
+  return value.length >= 32 || (text.includes('\n') && value.length >= 16);
+};
 
 // Same text Monaco puts on the clipboard: the selections joined by the EOL, or the whole
 // line for an empty selection (emptySelectionClipboard).
@@ -93,15 +100,55 @@ export function guardOwnEditor(editor: Editor, onBlocked: (type: Blocked) => voi
   node.addEventListener('beforeinput', onBeforeInput, true);
   node.addEventListener('drop', onDrop, true);
 
-  // Pastes that skip the DOM event (Monaco's clipboard action reads navigator.clipboard).
-  const pasted = editor.onDidPaste(() => {
-    if (Date.now() - pasteAllowedAt < 1000) return;
-    editor.trigger('cb-paste-guard', 'undo', null);
+  // The text before the latest edit, to put back when that edit is refused.
+  let previous = editor.getModel()?.getValue() ?? '';
+  let beforeLast = previous;
+  // setValue, not undo: it also empties the undo/redo stacks, so the refused text can't be
+  // brought back with a redo (or an undo of the restore).
+  const restore = (text: string, offset: number) => {
+    const model = editor.getModel();
+    if (!model) return;
+    model.setValue(text);
+    editor.setPosition(model.getPositionAt(offset));
     onBlocked('paste_blocked');
     notify();
+  };
+
+  // Pastes that skip the DOM event (Monaco's clipboard action reads navigator.clipboard).
+  const pasted = editor.onDidPaste(({ range }) => {
+    if (Date.now() - pasteAllowedAt < 1000) return;
+    restore(beforeLast, editor.getModel()?.getOffsetAt(range.getStartPosition()) ?? 0);
+  });
+
+  // Mobile keyboards (Android's long-press Paste, clipboard suggestions) hand the pasted text
+  // to the editor as typing or an IME commit, with no paste event to stop. Monaco types such
+  // text one character per edit, all in the same task, while a person's keystrokes each come
+  // in their own: so the typed text of one task is judged together, and undone if it's a paste.
+  let burst: { before: string; text: string; offset: number } | null = null;
+  const judgeBurst = () => {
+    const current = burst;
+    burst = null;
+    if (!current || !looksPasted(current.text) || allowed(editor, current.text, current.before)) return;
+    restore(current.before, current.offset);
+  };
+  const changed = editor.onDidChangeModelContent((event) => {
+    const before = previous;
+    beforeLast = before;
+    previous = editor.getModel()?.getValue() ?? '';
+    if (Date.now() - pasteAllowedAt < 1000) return;
+    const origins = changeOrigins(event as ContentChangeEvent);
+    const typed = event.changes.filter((_change, index) => origins[index] === 'typed' || origins[index] === 'composition');
+    if (typed.length === 0) return;
+    if (!burst) {
+      burst = { before, text: '', offset: Math.min(...typed.map((change) => change.rangeOffset)) };
+      // Runs once the task that typed is done, before the next keystroke can arrive.
+      queueMicrotask(judgeBurst);
+    }
+    burst.text += typed.map((change) => change.text).join('');
   });
 
   return () => {
+    changed.dispose();
     node.removeEventListener('copy', onCopy);
     node.removeEventListener('cut', onCopy);
     node.removeEventListener('paste', onPaste, true);

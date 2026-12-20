@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { t as translate } from '@/i18n';
+import { getLocale, t as translate } from '@/i18n';
 
 import {
   formatClockDuration,
@@ -38,7 +38,7 @@ function useNow(enabled: boolean) {
   return now;
 }
 
-export const formatClockTime = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+export const formatClockTime = (ms: number) => new Date(ms).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' });
 
 const EYEBROWS: Record<RoundClockPhase, string> = {
   next_round: 'Next round',

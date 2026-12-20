@@ -8229,3 +8229,6 @@ msgstr "积分取自最近结束的一轮。第一名得 1024 分，之后每降
 
 msgid "Each round awards points by final place. View the latest round to see how the groups are ranked."
 msgstr "每轮按最终名次发放积分。打开最新一轮可查看小组排名。"
+
+msgid "Your %{lang} code is kept. Switch back to %{lang} to restore it."
+msgstr "你的 %{lang} 代码已保留。切换回 %{lang} 即可恢复。"

@@ -18,7 +18,7 @@ function PlayerCell({ player }: { player?: LobbyPlayer }) {
   const { t } = useTranslation();
   if (!player) {
     return (
-      <Group gap="xs" wrap="nowrap" className={classes.player}>
+      <Group gap="xs" wrap="nowrap" className={`${classes.player} ${classes.waiting}`}>
         <Loader size={14} type="dots" />
         <Text size="sm" c="dimmed">
           {t('Waiting for opponent')}

@@ -23,3 +23,15 @@
     color: var(--cb-text-strong);
   }
 }
+
+.action {
+  height: auto;
+  min-height: var(--button-height);
+  padding-block: 4px;
+}
+
+.actionLabel {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}

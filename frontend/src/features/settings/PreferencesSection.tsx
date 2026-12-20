@@ -84,7 +84,7 @@ export function PreferencesSection({ account, onChange, onSaved }: PreferencesSe
     if (!(await save({ locale }))) return;
     await i18next.changeLanguage(locale);
     document.documentElement.lang = locale;
-    router.reload({ only: ['locale', 'current_user'] });
+    router.reload();
   };
 
   return (

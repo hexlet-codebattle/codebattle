@@ -8583,3 +8583,6 @@ msgstr "Los puntos corresponden a la última ronda terminada. El primer puesto o
 
 msgid "Each round awards points by final place. View the latest round to see how the groups are ranked."
 msgstr "Cada ronda otorga puntos según el puesto final. Consulta la última ronda para ver la clasificación de los grupos."
+
+msgid "Your %{lang} code is kept. Switch back to %{lang} to restore it."
+msgstr "Tu código en %{lang} se ha guardado. Vuelve a %{lang} para recuperarlo."

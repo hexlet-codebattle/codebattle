@@ -102,6 +102,15 @@
   border: 1px dashed var(--cb-border);
   border-radius: var(--cb-radius);
   background: var(--cb-sunken);
+
+  /* On a phone the profile link drops below, so the name isn't cut short. */
+  @media (max-width: $mantine-breakpoint-xs) {
+    flex-wrap: wrap;
+
+    & > a {
+      flex-basis: 100%;
+    }
+  }
 }
 
 /* Selectable tiles: languages. */

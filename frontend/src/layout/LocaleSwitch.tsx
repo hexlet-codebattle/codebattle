@@ -22,7 +22,8 @@ export function LocaleSwitch() {
       const saved = await updateLocale(locale);
       await i18n.changeLanguage(saved.locale);
       document.documentElement.setAttribute('lang', saved.locale);
-      router.reload({ only: ['locale', 'current_user'], onFinish: () => setSaving(false) });
+      // Every prop: pages carry server-localized text too (task statements, tournament rules).
+      router.reload({ onFinish: () => setSaving(false) });
     } catch {
       setSaving(false);
       notifications.show({ color: 'red', message: t("Couldn't save your settings. Try again.") });

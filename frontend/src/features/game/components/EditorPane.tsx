@@ -1,4 +1,5 @@
 import { ActionIcon, Alert, Badge, Button, Combobox, Group, Kbd, Menu, Modal, Text, Tooltip, UnstyledButton, useCombobox } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import {
   IconBan,
   IconChevronDown,
@@ -211,6 +212,15 @@ export function EditorPane({
     if (slug === lang) return;
     drafts.current[lang] = text;
     api?.changeLang(slug, drafts.current[slug] ?? template(slug));
+    // The other language starts from its template; say where my code went.
+    if (text.trim() && text.trim() !== template(lang).trim()) {
+      const name = langName(lang);
+      notifications.show({
+        id: 'editor-lang-draft',
+        color: 'blue',
+        message: t('Your %{lang} code is kept. Switch back to %{lang} to restore it.', { lang: name }),
+      });
+    }
   };
 
   const [confirm, setConfirm] = useState<'reset' | 'give_up' | null>(null);

@@ -244,7 +244,7 @@ export interface ContentChangeEvent {
 /** The `executeEdits` source of our own text syncs (language switch, reset, the server's copy). */
 export const SYNC_EDIT_SOURCE = 'cb-sync';
 
-type EditOrigin = 'sync' | 'composition' | 'typed' | 'completion' | 'command' | 'paste' | 'other';
+export type EditOrigin = 'sync' | 'composition' | 'typed' | 'completion' | 'command' | 'paste' | 'other';
 
 const originOf = (reason: EditReason | undefined, event: ContentChangeEvent): EditOrigin => {
   if (event.isFlush) return 'sync';
@@ -266,6 +266,21 @@ const originOf = (reason: EditReason | undefined, event: ContentChangeEvent): Ed
   return 'other';
 };
 
+/** What made each of the event's changes, in order. */
+export function changeOrigins(event: ContentChangeEvent): EditOrigin[] {
+  const lengths = event.detailedReasonsChangeLengths ?? [];
+  const reasons = event.detailedReasons ?? [];
+  const reasonAt = (index: number) => {
+    let seen = 0;
+    for (let r = 0; r < lengths.length; r += 1) {
+      seen += lengths[r];
+      if (index < seen) return reasons[r];
+    }
+    return reasons[0];
+  };
+  return event.changes.map((_change, index) => originOf(reasonAt(index), event));
+}
+
 /**
  * content_change metrics from Monaco's model change event; null for our own syncs.
  *
@@ -277,16 +292,7 @@ const originOf = (reason: EditReason | undefined, event: ContentChangeEvent): Ed
  * script driving the type command)…
  */
 export function contentMetrics(event: ContentChangeEvent) {
-  const lengths = event.detailedReasonsChangeLengths ?? [];
-  const reasons = event.detailedReasons ?? [];
-  const reasonAt = (index: number) => {
-    let seen = 0;
-    for (let r = 0; r < lengths.length; r += 1) {
-      seen += lengths[r];
-      if (index < seen) return reasons[r];
-    }
-    return reasons[0];
-  };
+  const origins = changeOrigins(event);
 
   const metrics = {
     change_count: 0,
@@ -305,7 +311,7 @@ export function contentMetrics(event: ContentChangeEvent) {
   };
 
   event.changes.forEach((change, index) => {
-    const origin = originOf(reasonAt(index), event);
+    const origin = origins[index];
     if (origin === 'sync') return;
     const inserted = change.text.length;
     const deleted = change.rangeLength;

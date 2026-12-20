@@ -8045,3 +8045,6 @@ msgstr "В зачёт идут очки последнего завершённ�
 
 msgid "Each round awards points by final place. View the latest round to see how the groups are ranked."
 msgstr "Очки начисляются за итоговое место в раунде. В последнем раунде можно посмотреть места в группах."
+
+msgid "Your %{lang} code is kept. Switch back to %{lang} to restore it."
+msgstr "Ваш код на %{lang} сохранён. Вернитесь на %{lang}, чтобы восстановить его."

@@ -1,4 +1,4 @@
-import { Anchor, Card, Center, Chip, Group, Loader, Pagination, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Anchor, Card, Center, Chip, Group, Loader, Pagination, Stack, Table, Text, TextInput, useMatches } from '@mantine/core';
 import { IconSearch, IconUsers } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -33,6 +33,8 @@ export function History() {
   const [grades, setGrades] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [page, setPage] = usePage(JSON.stringify([grades, query]));
+  // A phone shows tournament and date; the winner and player count move under the title.
+  const tableMinWidth = useMatches({ base: 0, sm: 720 });
 
   const { data, isPending, isError } = useQuery({ queryKey: ['schedule-history'], queryFn: fetchHistory, staleTime: 60_000 });
 
@@ -101,7 +103,7 @@ export function History() {
         </Text>
       ) : (
         <Table.ScrollContainer
-          minWidth={720}
+          minWidth={tableMinWidth}
           type="native"
           miw={0}
           maw="100%"
@@ -114,9 +116,13 @@ export function History() {
               <Table.Tr>
                 <Table.Th>{t('Tournament')}</Table.Th>
                 <Table.Th>{t('Date')}</Table.Th>
-                <Table.Th ta="right">{t('Duration')}</Table.Th>
-                <Table.Th ta="right">{t('Players')}</Table.Th>
-                <Table.Th>{t('Winner')}</Table.Th>
+                <Table.Th ta="right" visibleFrom="sm">
+                  {t('Duration')}
+                </Table.Th>
+                <Table.Th ta="right" visibleFrom="sm">
+                  {t('Players')}
+                </Table.Th>
+                <Table.Th visibleFrom="sm">{t('Winner')}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -124,7 +130,7 @@ export function History() {
                 const start = parseUtc(tournament.starts_at);
                 return (
                   <Table.Tr key={tournament.id}>
-                    <Table.Td maw={320}>
+                    <Table.Td maw={320} miw={0}>
                       <Group gap={10} wrap="nowrap">
                         <GradeIcon grade={tournament.grade} size={24} />
                         <Stack gap={0} miw={0}>
@@ -133,6 +139,10 @@ export function History() {
                           </Anchor>
                           <Text size="xs" c="dimmed">
                             {tournament.grade === 'open' ? t('Custom tournament') : gradeLabel(tournament.grade)}
+                          </Text>
+                          <Text size="xs" c="dimmed" hiddenFrom="sm" truncate>
+                            {tournament.winner ? `${t('Winner')}: ${tournament.winner.name} · ` : ''}
+                            {t('Players')}: {tournament.players_count ?? 0}
                           </Text>
                         </Stack>
                       </Group>
@@ -143,10 +153,10 @@ export function History() {
                         {time.format(start)}
                       </Text>
                     </Table.Td>
-                    <Table.Td ta="right" ff="monospace" c="dimmed">
+                    <Table.Td ta="right" ff="monospace" c="dimmed" visibleFrom="sm">
                       {duration(tournament) ?? '—'}
                     </Table.Td>
-                    <Table.Td ta="right">
+                    <Table.Td ta="right" visibleFrom="sm">
                       <Group gap={4} justify="flex-end" wrap="nowrap" c="dimmed">
                         <IconUsers size={14} />
                         <Text size="sm" ff="monospace">
@@ -154,7 +164,7 @@ export function History() {
                         </Text>
                       </Group>
                     </Table.Td>
-                    <Table.Td>
+                    <Table.Td visibleFrom="sm">
                       {tournament.winner ? (
                         <Group gap={8} wrap="nowrap">
                           <UserAvatar user={tournament.winner} size={24} />

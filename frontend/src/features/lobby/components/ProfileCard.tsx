@@ -12,6 +12,9 @@ import { gameUrl } from '../useLobbyChannel';
 
 import classes from './ProfileCard.module.css';
 
+// Longer translations ("Únete a una batalla") wrap instead of being cut off.
+const actionClasses = { root: classes.action, label: classes.actionLabel };
+
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <Stack gap={0} align="center" className={classes.stat}>
@@ -110,17 +113,18 @@ export function ProfileCard({ activeGame, online, gamesCount, onCreate, onJoin, 
 
         <SimpleGrid cols={2} spacing="xs">
           {activeGame && activeGame.state !== 'waiting_opponent' ? (
-            <Button component="a" href={gameUrl(activeGame.id)} size="sm" px="xs">
+            <Button component="a" href={gameUrl(activeGame.id)} size="sm" px="xs" classNames={actionClasses}>
               {t('Continue')}
             </Button>
           ) : (
-            <Button size="sm" px="xs" onClick={onCreate} loading={!online}>
+            <Button size="sm" px="xs" onClick={onCreate} loading={!online} classNames={actionClasses}>
               {activeGame ? t('Invite link') : t('Create battle')}
             </Button>
           )}
           <Button
             size="sm"
             px="xs"
+            classNames={actionClasses}
             onClick={onJoin}
             rightSection={
               gamesCount > 0 ? (

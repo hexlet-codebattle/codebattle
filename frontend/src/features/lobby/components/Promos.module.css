@@ -1,5 +1,9 @@
 .carousel {
   position: relative;
+  /* The sliding cards move 40px sideways; on a full-width layout that overflowed the page and
+     flashed a horizontal scrollbar on every rotation (the page shook on tablets and phones). */
+  overflow-x: clip;
+  overflow-clip-margin: 4px;
 }
 
 /* Every slide sits in the same grid cell, so the slot keeps the tallest card's height and never jumps. */

@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ArenaAnimation } from '@/features/vibe/ArenaAnimation';
 import { VIBE_PROMPT } from '@/features/vibe/prompt';
+import { getLocale } from '@/i18n';
 import { AppLayout } from '@/layout/AppLayout';
 import { useSharedProps } from '@/shared/useSharedProps';
 
@@ -44,7 +45,7 @@ export default function VibeBattle() {
   const { tournaments, featured } = useSharedProps<Props>();
   const others = tournaments.filter((tournament) => tournament.id !== featured?.tournament.id).slice(0, 5);
   const date = (value: string) =>
-    new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    new Date(value).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
   const why = [
     {

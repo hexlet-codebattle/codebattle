@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useScrollSpy } from '@mantine/hooks';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AccountsSection } from '@/features/settings/AccountsSection';
@@ -55,6 +55,7 @@ export default function Settings() {
     getDepth: () => 1,
     offset: 90,
   });
+  const active = useActiveSection(spy.active, spy.data.length);
 
   return (
     <AppLayout>
@@ -68,10 +69,11 @@ export default function Settings() {
               key={heading.id}
               href={`#${heading.id}`}
               className={classes.navLink}
-              data-active={index === spy.active || undefined}
+              data-active={index === active.index || undefined}
               data-danger={heading.id === 'danger' || undefined}
               onClick={(event) => {
                 event.preventDefault();
+                active.pin(index);
                 heading.getNode().scrollIntoView({ behavior: 'smooth', block: 'start' });
                 history.replaceState(null, '', `#${heading.id}`);
               }}
@@ -110,4 +112,44 @@ export default function Settings() {
       </div>
     </AppLayout>
   );
+}
+
+/**
+ * The scroll spy picks the section whose top is nearest the header, which the last short
+ * sections never reach: at the bottom of the page the last one is active. A clicked item stays
+ * active (its section may not reach the top either) until the user scrolls on their own.
+ */
+function useActiveSection(spied: number, count: number) {
+  const [atBottom, setAtBottom] = useState(false);
+  const [pinned, setPinned] = useState<number | null>(null);
+
+  useEffect(() => {
+    const update = () => {
+      const root = document.documentElement;
+      setAtBottom(root.scrollHeight > root.clientHeight && window.scrollY + window.innerHeight >= root.scrollHeight - 2);
+    };
+    const unpin = () => setPinned(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) unpin();
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    window.addEventListener('wheel', unpin, { passive: true });
+    window.addEventListener('touchmove', unpin, { passive: true });
+    window.addEventListener('keydown', onKey);
+    // Dragging the scrollbar (the nav link's own press is followed by its click, which pins).
+    window.addEventListener('pointerdown', unpin);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      window.removeEventListener('wheel', unpin);
+      window.removeEventListener('touchmove', unpin);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', unpin);
+    };
+  }, []);
+
+  const index = pinned ?? (atBottom && count > 0 ? count - 1 : spied);
+  return { index, pin: setPinned };
 }

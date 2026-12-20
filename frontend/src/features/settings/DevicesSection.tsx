@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { utc } from '@/features/clans/types';
+import { getLocale } from '@/i18n';
 import { formatAgo } from '@/shared/formatAgo';
 
 import { revokeSession, type UserSession } from './api';
@@ -148,7 +149,7 @@ export function DevicesSection({ sessions, onRevoked }: DevicesSectionProps) {
                         : lastSeen
                           ? t('Active %{ago}', { ago: lastSeen })
                           : t('Active recently'),
-                      t('signed in %{date}', { date: new Date(utc(session.created_at)).toLocaleDateString() }),
+                      t('signed in %{date}', { date: new Date(utc(session.created_at)).toLocaleDateString(getLocale()) }),
                     ]
                       .filter(Boolean)
                       .join(' · ')}

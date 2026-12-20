@@ -29,6 +29,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useChannel } from '@/api/useChannel';
+import { getLocale } from '@/i18n';
 import { formatAgo } from '@/shared/formatAgo';
 import { Markdown } from '@/shared/Markdown';
 
@@ -74,7 +75,7 @@ export type TournamentPageProps = {
   current_user?: { id: number; is_guest: boolean } | null;
 };
 
-const dateTime = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const dateTime = (value: string) => new Date(value).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
 function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(() => Date.now());

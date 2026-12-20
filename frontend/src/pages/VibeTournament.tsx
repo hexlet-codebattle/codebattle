@@ -8,6 +8,7 @@ import { createTournament, type TournamentForm } from '@/features/vibe/api';
 import { TournamentEditor } from '@/features/vibe/TournamentEditor';
 import { type Status, StatusBadge, TournamentView, type TournamentPageProps } from '@/features/vibe/TournamentView';
 import classes from '@/features/vibe/TournamentView.module.css';
+import { getLocale } from '@/i18n';
 import { AppLayout } from '@/layout/AppLayout';
 import { useSharedProps } from '@/shared/useSharedProps';
 
@@ -31,7 +32,7 @@ export default function VibeTournament() {
 function TournamentIndex({ tournaments, can_manage: canManage, games }: IndexProps) {
   const { t } = useTranslation();
   const [creating, setCreating] = useState<TournamentForm | null>(null);
-  const date = (value: string) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' });
+  const date = (value: string) => new Date(value).toLocaleDateString(getLocale(), { dateStyle: 'medium' });
   const startCreating = () => {
     const now = Date.now();
     setCreating({

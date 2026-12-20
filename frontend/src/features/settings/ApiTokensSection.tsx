@@ -17,6 +17,7 @@ import { IconBook, IconKey, IconTrash } from '@tabler/icons-react';
 import { type FormEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { getLocale } from '@/i18n';
 import { formatAgo } from '@/shared/formatAgo';
 
 import { type ApiToken, createApiToken, RequestError, revokeApiToken } from './api';
@@ -197,7 +198,7 @@ export function ApiTokensSection({ tokens, availableScopes, onChange }: ApiToken
                             ? t('Last used %{ago}', { ago: formatAgo(token.last_used_at) })
                             : t('Never used'),
                           token.expires_at
-                            ? t('Expires %{date}', { date: new Date(token.expires_at).toLocaleDateString() })
+                            ? t('Expires %{date}', { date: new Date(token.expires_at).toLocaleDateString(getLocale()) })
                             : t('Never expires'),
                         ].join(' · ')}
                       </Text>

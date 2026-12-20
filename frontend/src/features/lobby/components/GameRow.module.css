@@ -45,6 +45,17 @@
   min-width: 0;
 }
 
+/* On a phone an open seat takes only what it needs, so the host's name isn't cut to two letters. */
+@media (max-width: $mantine-breakpoint-xs) {
+  .players:has(.waiting) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .waiting {
+    max-width: 112px;
+  }
+}
+
 .vs {
   font-family: var(--mantine-font-family-monospace);
 }
