@@ -44,6 +44,9 @@ defmodule CodebattleWeb.PublicApi.DocsControllerTest do
     assert html =~ ~s(<h3 class="endpoint" id="get-me-games">)
     assert html =~ ~s(<span class="method m-patch">PATCH</span><code class="path">/tournaments/{id}</code>)
     assert html =~ ~s(href="/api-docs.md")
+    assert html =~ ~s(<h2 id="event-stream">)
+    assert html =~ ~s(<div class="table-wrap"><table>)
+    assert html =~ "language-bash"
     refute html =~ "<h3 id=\"get-"
   end
 
@@ -56,6 +59,8 @@ defmodule CodebattleWeb.PublicApi.DocsControllerTest do
   end
 
   test "llms.txt points to the markdown docs", %{conn: conn} do
-    assert conn |> get("/llms.txt") |> response(200) =~ "/api-docs.md"
+    conn = get(conn, "/llms.txt")
+    assert hd(get_resp_header(conn, "content-type")) =~ "text/plain"
+    assert response(conn, 200) =~ "/api-docs.md"
   end
 end

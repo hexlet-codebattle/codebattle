@@ -1,5 +1,5 @@
 import type { Channel } from 'phoenix';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useLatest } from '@/shared/useLatest';
 import { useSharedProps } from '@/shared/useSharedProps';
@@ -24,18 +24,24 @@ interface UseChannelOptions {
  */
 export function useChannel(topic: string | null, { params, onJoin, events = {} }: UseChannelOptions = {}) {
   const { user_token: token } = useSharedProps();
-  const [status, setStatus] = useState<ChannelStatus>('joining');
   const channelRef = useRef<Channel | null>(null);
   const handlersRef = useLatest({ onJoin, events });
 
   const eventNames = Object.keys(events).sort().join(',');
 
+  const subscription = useMemo(() => ({ topic, token, eventNames }), [topic, token, eventNames]);
+  const [reply, setReply] = useState<{ subscription: typeof subscription; status: ChannelStatus }>();
+  const status = reply?.subscription === subscription ? reply.status : 'joining';
+
   useEffect(() => {
+    const { topic, token, eventNames } = subscription;
     if (!topic) return undefined;
 
     const channel = getSocket(token).channel(topic, params ?? {});
     channelRef.current = channel;
-    setStatus('joining');
+    const setStatus = (status: ChannelStatus) => {
+      if (channelRef.current === channel) setReply({ subscription, status });
+    };
 
     const refs = eventNames
       .split(',')
@@ -63,7 +69,7 @@ export function useChannel(topic: string | null, { params, onJoin, events = {} }
     };
     // params are fixed per topic by convention; eventNames tracks handler keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topic, token, eventNames]);
+  }, [subscription]);
 
   const push = useCallback(
     <Reply = unknown>(event: string, payload: Record<string, unknown> = {}) =>

@@ -123,7 +123,7 @@ defmodule Codebattle.Runner.Languages do
       generate_checker?: false,
       name: "typescript",
       slug: "ts",
-      version: "6.0.3",
+      version: "7.1.2",
       check_dir: "check",
       container_run_timeout: "15s",
       solution_file_name: "solution.js",

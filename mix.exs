@@ -67,7 +67,7 @@ defmodule Codebattle.MixProject do
       {:chromic_pdf, "~> 1.17"},
       {:delta, "~> 0.4.2"},
       {:diff_match_patch, "~> 0.3.0"},
-      {:mdex, "~> 0.14.2"},
+      {:earmark_parser, "~> 1.4.48", runtime: false},
       {:ecto_psql_extras, "~> 0.2"},
       {:ecto_sql, "~> 3.6"},
       {:envy, "~> 1.1.1"},

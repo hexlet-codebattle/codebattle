@@ -2,10 +2,15 @@ defmodule CodebattleWeb.PublicApi.DocsController do
   use CodebattleWeb, :controller
 
   alias CodebattleWeb.PublicApi.Docs
+  alias CodebattleWeb.PublicApi.DocsHTML
 
-  def show(conn, _params), do: send_doc(conn, "text/html", Docs.html())
+  @markdown Docs.markdown()
+  {:ok, nodes, _messages} = EarmarkParser.as_ast(@markdown, code_class_prefix: "language-")
+  @html DocsHTML.page(nodes)
 
-  def markdown(conn, _params), do: send_doc(conn, "text/markdown", Docs.markdown())
+  def show(conn, _params), do: send_doc(conn, "text/html", @html)
+
+  def markdown(conn, _params), do: send_doc(conn, "text/markdown", @markdown)
 
   def llms_txt(conn, _params), do: send_doc(conn, "text/plain", Docs.llms_txt())
 

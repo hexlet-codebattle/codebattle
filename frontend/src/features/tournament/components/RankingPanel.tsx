@@ -32,13 +32,8 @@ export function RankingPanel({ api }: { api: TournamentApi }) {
   const [page, setPage] = useState(1);
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(
+  const requestRanking = useCallback(
     (payload: Record<string, unknown>) => {
-      if (!asyncRanking) {
-        const index = payload.nearest ? snapshot?.entries.findIndex((entry) => entry.id === me.id) ?? -1 : -1;
-        setPage(payload.nearest ? Math.floor(Math.max(0, index) / PAGE_SIZE) + 1 : Number(payload.page ?? 1));
-        return Promise.resolve();
-      }
       return api
         .push<{ ranking: Ranking }>('tournament:ranking:request', { page_size: PAGE_SIZE, ...payload })
         .then(({ ranking: next }) => {
@@ -48,15 +43,21 @@ export function RankingPanel({ api }: { api: TournamentApi }) {
         })
         .catch(() => setFailed(true));
     },
-    [api, asyncRanking, snapshot, me.id],
+    [api],
   );
 
   // Refetch the page on every standings change (joins, rounds, ladder ticks).
   useEffect(() => {
-    if (api.status === 'joined' && asyncRanking) void load({ page });
+    if (api.status === 'joined' && asyncRanking) void requestRanking({ page });
     // `page` changes come from user clicks, handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api.status, version, load, asyncRanking]);
+  }, [api.status, version, requestRanking, asyncRanking]);
+
+  const load = (payload: Record<string, unknown>) => {
+    if (asyncRanking) return requestRanking(payload);
+    const index = payload.nearest ? snapshot?.entries.findIndex((entry) => entry.id === me.id) ?? -1 : -1;
+    setPage(payload.nearest ? Math.floor(Math.max(0, index) / PAGE_SIZE) + 1 : Number(payload.page ?? 1));
+  };
 
   const localPage = Math.min(page, Math.max(1, Math.ceil((snapshot?.total_entries ?? 0) / PAGE_SIZE)));
   const ranking = asyncRanking ? remoteRanking : snapshot && {

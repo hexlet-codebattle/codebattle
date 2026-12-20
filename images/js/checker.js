@@ -3,14 +3,24 @@ const { createContext, runInContext } = require('vm');
 const { Writable } = require('stream');
 const { Console } = require('console');
 const { performance } = require('perf_hooks');
-const pkg = require('typescript');
+const { API, ModuleKind, ScriptTarget } = require('typescript/sync');
 const _ = require('lodash');
 const R = require('rambda');
 
-const { transpile } = pkg;
 const limitLength = 100;
 const limitCode = ' ...';
 const execution_result = [];
+
+function transpile(source) {
+  const compiler = new API();
+  try {
+    return compiler.transpileModule(source, {
+      compilerOptions: { target: ScriptTarget.ESNext, module: ModuleKind.CommonJS },
+    }).outputText;
+  } finally {
+    compiler.close();
+  }
+}
 
 const run = function run(args = []) {
   let output = '';
@@ -66,8 +76,7 @@ const run = function run(args = []) {
   });
 
   try {
-    const run = transpile(scriptTest, { target: 'ESNext', module: 'CommonJs' });
-    runInContext(run, context);
+    runInContext(transpile(scriptTest), context);
 
     if (output) toOut({ type: 'output', value: output });
 

@@ -15,7 +15,6 @@ defmodule CodebattleWeb.PublicApi.Docs do
   # Embedded at compile time: releases don't ship the source tree these paths point into.
   @guide File.read!(@guide_path)
   @spec_json File.read!(@spec_path)
-  @version :erlang.phash2(@guide <> @spec_json)
 
   @site "https://codebattle.hexlet.io"
   @groups [
@@ -28,12 +27,6 @@ defmodule CodebattleWeb.PublicApi.Docs do
   ]
   @objects ~w(Player Game GamePlayer Task Tournament RankingEntry Invite OnlineUser Error)
   @sample_time "2026-10-10T19:03:18Z"
-
-  @spec markdown() :: String.t()
-  def markdown, do: cached(:markdown, &build_markdown/0)
-
-  @spec html() :: String.t()
-  def html, do: cached(:html, fn -> CodebattleWeb.PublicApi.DocsHTML.page(markdown()) end)
 
   @spec llms_txt() :: String.t()
   def llms_txt do
@@ -53,21 +46,8 @@ defmodule CodebattleWeb.PublicApi.Docs do
     """
   end
 
-  defp cached(key, fun) do
-    term_key = {__MODULE__, key, @version}
-
-    case :persistent_term.get(term_key, nil) do
-      nil ->
-        value = fun.()
-        :persistent_term.put(term_key, value)
-        value
-
-      value ->
-        value
-    end
-  end
-
-  defp build_markdown do
+  @spec markdown() :: String.t()
+  def markdown do
     spec = @spec_json |> Jason.decode!(objects: :ordered_objects) |> normalize()
     guide = @guide
 

@@ -5,36 +5,40 @@ defmodule CodebattleWeb.PublicApi.DocsHTML do
   search, highlighting and copy buttons.
   """
 
-  @mdex_opts [
-    extension: [table: true, autolink: true, strikethrough: true, header_id_prefix: ""],
-    render: [unsafe: true]
-  ]
+  import PhoenixHTMLHelpers.Tag, only: [content_tag: 3, tag: 2]
 
-  @spec page(String.t()) :: String.t()
-  def page(markdown) do
-    body =
-      markdown
-      |> MDEx.to_html!(@mdex_opts)
-      |> decorate_endpoints()
-      |> String.replace("<table>", ~s(<div class="table-wrap"><table>))
-      |> String.replace("</table>", "</table></div>")
-
-    layout(body)
+  @spec page(list()) :: String.t()
+  def page(nodes) do
+    nodes
+    |> Enum.map(&render/1)
+    |> Phoenix.HTML.html_escape()
+    |> Phoenix.HTML.safe_to_string()
+    |> layout()
   end
 
-  # `### GET /me/games` → method badge + monospace path, styled as an endpoint header.
-  defp decorate_endpoints(html) do
-    Regex.replace(
-      ~r{<h3 id="[^"]*">(GET|POST|PATCH|PUT|DELETE) ([^<]+)<a [^>]*></a></h3>},
-      html,
-      fn _, method, path ->
-        id = String.downcase(method) <> "-" <> (path |> String.replace(~r/[^A-Za-z0-9_]+/, "-") |> String.trim("-"))
+  defp render({heading, _, [title], _}) when heading in ["h2", "h3"] and is_binary(title) do
+    id = title |> String.downcase() |> String.replace(~r/[^a-z0-9_]+/, "-") |> String.trim("-")
+    anchor = content_tag(:a, "", href: "##{id}", class: "anchor", aria_label: "Link to #{title}")
 
-        ~s(<h3 class="endpoint" id="#{id}"><span class="method m-#{String.downcase(method)}">#{method}</span>) <>
-          ~s(<code class="path">#{path}</code><a href="##{id}" class="anchor" aria-label="Link to #{method} #{path}"></a></h3>)
-      end
-    )
+    case String.split(title, " ", parts: 2) do
+      [method, "/" <> _ = path] when method in ~w(GET POST PATCH PUT DELETE) ->
+        badge = content_tag(:span, method, class: "method m-#{String.downcase(method)}")
+        route = content_tag(:code, path, class: "path")
+        content_tag(heading, [badge, route, anchor], class: "endpoint", id: id)
+
+      _ ->
+        content_tag(heading, [title, anchor], id: id)
+    end
   end
+
+  defp render({"table", attrs, children, _}) do
+    table = content_tag(:table, Enum.map(children, &render/1), attrs)
+    content_tag(:div, table, class: "table-wrap")
+  end
+
+  defp render({name, attrs, [], _}) when name in ~w(br hr img), do: tag(name, attrs)
+  defp render({name, attrs, children, _}), do: content_tag(name, Enum.map(children, &render/1), attrs)
+  defp render(text) when is_binary(text), do: text
 
   defp layout(body) do
     """
