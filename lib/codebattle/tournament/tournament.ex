@@ -58,6 +58,7 @@ defmodule Codebattle.Tournament do
              :tournament_timeout_seconds,
              :type,
              :use_chat,
+             :use_ai,
              :use_async_ranking,
              :use_event_ranking,
              :use_infinite_break,
@@ -131,6 +132,7 @@ defmodule Codebattle.Tournament do
     field(:tournament_timeout_seconds, :integer)
     field(:type, :string, default: "swiss")
     field(:use_chat, :boolean, default: true)
+    field(:use_ai, :boolean, default: true)
     field(:use_async_ranking, :boolean, default: false)
     field(:use_event_ranking, :boolean, default: false)
     field(:use_infinite_break, :boolean, default: false)
@@ -204,6 +206,7 @@ defmodule Codebattle.Tournament do
       :tournament_timeout_seconds,
       :type,
       :use_chat,
+      :use_ai,
       :use_async_ranking,
       :use_event_ranking,
       :use_infinite_break,
@@ -231,6 +234,14 @@ defmodule Codebattle.Tournament do
     |> validate_translations(:description_translations, 3, 7531)
     |> validate_event_id(params["event_id"] || params[:event_id])
     |> add_creator(params["creator"] || params[:creator])
+    |> enforce_season_ai_policy()
+  end
+
+  defp enforce_season_ai_policy(changeset) do
+    case get_field(changeset, :grade) do
+      "open" -> changeset
+      _season_grade -> put_change(changeset, :use_ai, false)
+    end
   end
 
   defp validate_translations(changeset, field, min, max) do

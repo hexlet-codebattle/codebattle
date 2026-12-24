@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import type { CheckResult } from './types';
+import type { AIHint, AISettingsInfo, CheckResult } from './types';
 
 // Finished games are replayed from their playbook (GET /api/v1/playbook/:id,
 // Codebattle.Playbook records): "init" per player, then editor diffs, checks, give-ups…
@@ -23,6 +23,16 @@ interface PlaybookRecord {
   check_result?: CheckResult;
   message?: string;
   diff?: { delta: DeltaOp[]; next_lang?: string; time?: number };
+  hint_id?: string;
+  prompt_id?: string;
+  status?: string;
+  target_line?: number;
+  prompt?: string;
+  provider?: string;
+  model?: string;
+  cooldown_seconds?: number;
+  diagnostic?: { location: string; issue: string; direction: string };
+  reason?: string;
 }
 
 interface Playbook {
@@ -38,6 +48,10 @@ export interface ReplayPlayerState {
   checking: boolean;
   output?: CheckResult;
   result?: 'gave_up';
+  aiProcessing?: boolean;
+  aiPrompt?: string | null;
+  aiHint?: AIHint | null;
+  aiSettings?: AISettingsInfo;
 }
 
 export interface ReplayStep {
@@ -88,11 +102,13 @@ export function buildTimeline(playbook: Playbook): ReplayStep[] {
 
     switch (record.type) {
       case 'update_editor_data':
-        patch(
-          record.editor_text != null
+        patch({
+          ...(record.editor_text != null
             ? { text: record.editor_text, lang: record.editor_lang ?? current?.lang }
-            : { text: applyDelta(current?.text ?? '', record.diff?.delta ?? []), lang: record.diff?.next_lang ?? current?.lang },
-        );
+            : { text: applyDelta(current?.text ?? '', record.diff?.delta ?? []), lang: record.diff?.next_lang ?? current?.lang }),
+          // Clear hint automatically on code changes
+          aiHint: null,
+        });
         break;
       case 'start_check':
         patch({ checking: true });
@@ -107,6 +123,54 @@ export function buildTimeline(playbook: Playbook): ReplayStep[] {
         break;
       case 'give_up':
         patch({ result: 'gave_up' });
+        break;
+      case 'ai_request_hint':
+        patch({
+          aiProcessing: true,
+          aiPrompt: record.prompt ?? null,
+          ...(record.provider || record.model
+            ? {
+                aiSettings: {
+                  enabled: true,
+                  connected: true,
+                  provider: record.provider ?? null,
+                  model: record.model ?? null,
+                },
+              }
+            : {}),
+        });
+        break;
+      case 'ai_hint_complete':
+        if (record.status === 'ok' && record.target_line && record.diagnostic) {
+          patch({
+            aiProcessing: false,
+            aiPrompt: null,
+            aiHint: {
+              id: record.hint_id,
+              prompt_id: record.prompt_id,
+              user_id: record.id,
+              target_line: record.target_line,
+              cooldown_seconds: record.cooldown_seconds ?? 45,
+              diagnostic: record.diagnostic,
+              prompt: record.prompt,
+            },
+            ...(record.provider || record.model
+              ? {
+                  aiSettings: {
+                    enabled: true,
+                    connected: true,
+                    provider: record.provider ?? null,
+                    model: record.model ?? null,
+                  },
+                }
+              : {}),
+          });
+        } else {
+          patch({ aiProcessing: false, aiPrompt: null });
+        }
+        break;
+      case 'ai_dismiss_hint':
+        patch({ aiHint: null });
         break;
       case 'update_editor_lang':
       case 'join_chat':

@@ -274,6 +274,7 @@ defmodule CodebattleWeb.GameController do
       task: task,
       mode: "training",
       use_chat: false,
+      use_ai: false,
       visibility_type: "hidden",
       players: [user, Codebattle.Bot.Context.build()]
     }

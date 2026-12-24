@@ -28,6 +28,7 @@ defmodule Codebattle.Game.Engine do
     state = "playing"
     type = params[:type] || "duo"
     mode = params[:mode] || "standard"
+    use_ai = if mode == "training", do: false, else: Map.get(params, :use_ai, true)
     visibility_type = params[:visibility_type] || "public"
     timeout_seconds = params[:timeout_seconds] || @default_timeout
     [creator | _] = params.players
@@ -53,6 +54,7 @@ defmodule Codebattle.Game.Engine do
           locked: locked,
           award: award,
           use_chat: use_chat,
+          use_ai: use_ai,
           use_timer: use_timer,
           ref: params[:ref],
           round_id: params[:round_id],
@@ -93,6 +95,7 @@ defmodule Codebattle.Game.Engine do
     state = params[:state] || get_state_from_params(params)
     type = params[:type] || "duo"
     mode = params[:mode] || "standard"
+    use_ai = if mode == "training", do: false, else: Map.get(params, :use_ai, true)
     # TODO: show it only after game finished
     # award_text = params[:award_text]
     visibility_type = params[:visibility_type] || "public"
@@ -109,6 +112,7 @@ defmodule Codebattle.Game.Engine do
              locked: locked,
              award: award,
              use_chat: use_chat,
+             use_ai: use_ai,
              use_timer: use_timer,
              ref: params[:ref],
              round_id: params[:round_id],
@@ -163,7 +167,8 @@ defmodule Codebattle.Game.Engine do
           timeout_seconds: min(params.timeout_seconds, @max_timeout),
           tournament_id: params.tournament_id,
           type: type,
-          use_chat: params.use_chat,
+          use_chat: Map.get(params, :use_chat, true),
+          use_ai: Map.get(params, :use_ai, true),
           use_timer: params.use_timer,
           visibility_type: visibility_type,
           inserted_at: now,

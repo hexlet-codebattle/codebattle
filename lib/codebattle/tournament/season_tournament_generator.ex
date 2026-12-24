@@ -40,6 +40,7 @@ defmodule Codebattle.Tournament.SeasonTournamentGenerator do
     type: "ladder",
     access_type: "public",
     use_chat: true,
+    use_ai: true,
     use_timer: true
   }
 

@@ -50,6 +50,7 @@ defmodule CodebattleWeb.LayoutView do
        [
          {"Code checks", "/admin/code-checks", "CC"},
          {"Connections", "/admin/connections", "CN"},
+         {"AI Config", "/admin/ai_config", "AI"},
          {"Feature flags", "/feature-flags", "FF"},
          {"Background jobs", "/admin/oban", "BJ"},
          {"System metrics", "/admin/dashboard", "SM"}

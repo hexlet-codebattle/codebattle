@@ -43,6 +43,10 @@ defmodule Codebattle.Application do
           id: :email_change_rate_limit_cache
         ),
         Supervisor.child_spec({Cachex, name: :bot_chat_cache}, id: :bot_chat_cache),
+        Supervisor.child_spec(
+          {Cachex, name: :ai_advisor_cache, expiration: expiration(default: to_timeout(day: 1))},
+          id: :ai_advisor_cache
+        ),
         {Codebattle.UsersPointsAndRankServer, []},
         {Codebattle.UserAchievementsServer, []},
         {Codebattle.Bot.GameCreator, []},
@@ -55,6 +59,7 @@ defmodule Codebattle.Application do
         %{id: CodebattleWeb.PubSub, start: {Phoenix.PubSub.Supervisor, :start_link, [[name: CodebattleWeb.PubSub]]}},
         {CodebattleWeb.Presence, []},
         {Finch, name: CodebattleHTTP, pools: %{default: [size: 300, count: 5]}},
+        {Task.Supervisor, name: Codebattle.AI.TaskSupervisor},
         Codebattle.Vibe.Client.child_spec(),
         # After Registry/PubSub/Finch so jobs can use them on boot and while draining on shutdown.
         {Oban, Application.fetch_env!(:codebattle, Oban)},

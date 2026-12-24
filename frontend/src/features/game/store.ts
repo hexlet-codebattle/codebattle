@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { CheckResult, Game, GamePlayer, GameTournamentInfo, TournamentPlayer, WaitType } from './types';
+import type { AIHint, AISettingsInfo, CheckResult, Game, GamePlayer, GameTournamentInfo, JoinAI, TournamentPlayer, WaitType } from './types';
 
 // One game per page: the game channel writes here, the widgets read.
 
@@ -29,6 +29,16 @@ interface GameStore {
   outputs: Record<number, CheckResult>;
   /** The last "X gave up!" / result message. */
   message: string | null;
+  /** AI Bug-Advisor settings per player (no API keys ever reach the client). */
+  aiSettings: Record<number, AISettingsInfo>;
+  aiTyping: Record<number, { typing: boolean; draft: string }>;
+  aiProcessing: Record<number, boolean>;
+  aiHints: Record<number, AIHint | null>;
+  aiErrors: Record<number, string | null>;
+  /** A player's last run failed (the AI advisor unlocks after a failed check). */
+  aiFailedCheck: Record<number, boolean>;
+  /** Bumped when the user clicks a hint's location: scroll the editor to `aiHints[player].target_line`. */
+  aiReveal: Record<number, number>;
   tournament: GameTournamentInfo | null;
   currentPlayer: TournamentPlayer | null;
   /** The viewer's game in this tournament right now, when it isn't this one. */
@@ -43,6 +53,14 @@ interface GameStore {
   setChecking: (userId: number, checking: boolean) => void;
   setOutput: (userId: number, output: CheckResult) => void;
   setMessage: (message: string | null) => void;
+  setAISettings: (meId: number, ai: JoinAI) => void;
+  patchAISettings: (userId: number, patch: Partial<AISettingsInfo>) => void;
+  setAITyping: (userId: number, typing: boolean, draft: string) => void;
+  setAIProcessing: (userId: number, processing: boolean) => void;
+  setAIHint: (userId: number, hint: AIHint | null) => void;
+  setAIError: (userId: number, error: string | null) => void;
+  revealAIHint: (userId: number) => void;
+  dismissAIHint: (userId: number) => void;
   setTournament: (tournament: GameTournamentInfo | null) => void;
   mergeTournament: (patch: Partial<GameTournamentInfo>) => void;
   /** The channel join failed (e.g. "Game not found"). */
@@ -63,6 +81,13 @@ const INITIAL = {
   sendingId: null as number | null,
   outputs: {},
   message: null,
+  aiSettings: {},
+  aiTyping: {},
+  aiProcessing: {},
+  aiHints: {},
+  aiErrors: {},
+  aiFailedCheck: {},
+  aiReveal: {},
   tournament: null,
   currentPlayer: null,
   activeGameId: null,
@@ -95,6 +120,14 @@ export const useGameStore = create<GameStore>((set) => ({
         ),
         cursors: state.game?.id === game.id ? state.cursors : {},
         checking: {},
+        aiFailedCheck: {
+          ...state.aiFailedCheck,
+          ...Object.fromEntries(
+            game.players
+              .filter((player) => player.check_result?.status === 'failure' || player.check_result?.status === 'error')
+              .map((player) => [player.id, true]),
+          ),
+        },
       };
     }),
   patchGame: (patch) => set((state) => ({ game: state.game ? { ...state.game, ...patch } : state.game })),
@@ -110,8 +143,54 @@ export const useGameStore = create<GameStore>((set) => ({
     })),
   setCursor: (userId, cursor) => set((state) => ({ cursors: { ...state.cursors, [userId]: cursor } })),
   setChecking: (userId, checking) => set((state) => ({ checking: { ...state.checking, [userId]: checking } })),
-  setOutput: (userId, output) => set((state) => ({ outputs: { ...state.outputs, [userId]: output } })),
+  setOutput: (userId, output) =>
+    set((state) => ({
+      outputs: { ...state.outputs, [userId]: output },
+      aiFailedCheck:
+        output.status === 'failure' || output.status === 'error'
+          ? { ...state.aiFailedCheck, [userId]: true }
+          : state.aiFailedCheck,
+    })),
   setMessage: (message) => set({ message }),
+  setAISettings: (meId, ai) =>
+    set((state) => {
+      const newSettings: Record<number, AISettingsInfo> = { ...state.aiSettings };
+      if (ai.players) {
+        Object.entries(ai.players).forEach(([userIdStr, settings]) => {
+          const uId = Number(userIdStr);
+          newSettings[uId] = { ...(newSettings[uId] ?? {}), ...settings };
+        });
+      }
+      if (ai.opponent) {
+        newSettings[ai.opponent.user_id] = { ...(newSettings[ai.opponent.user_id] ?? {}), ...ai.opponent };
+      }
+      if (meId && ai.me) {
+        newSettings[meId] = { ...(newSettings[meId] ?? {}), ...ai.me };
+      }
+      return { aiSettings: newSettings };
+    }),
+  patchAISettings: (userId, patch) =>
+    set((state) => ({
+      aiSettings: { ...state.aiSettings, [userId]: { ...(state.aiSettings[userId] ?? { enabled: false, connected: false, provider: null, model: null }), ...patch } },
+    })),
+  setAITyping: (userId, typing, draft) =>
+    set((state) => ({ aiTyping: { ...state.aiTyping, [userId]: { typing, draft } } })),
+  setAIProcessing: (userId, processing) =>
+    set((state) => ({ aiProcessing: { ...state.aiProcessing, [userId]: processing } })),
+  setAIHint: (userId, hint) =>
+    set((state) => ({
+      aiHints: { ...state.aiHints, [userId]: hint },
+      aiErrors: { ...state.aiErrors, [userId]: null },
+      aiProcessing: { ...state.aiProcessing, [userId]: false },
+    })),
+  dismissAIHint: (userId) =>
+    set((state) => {
+      const nextHints = { ...state.aiHints };
+      delete nextHints[userId];
+      return { aiHints: nextHints };
+    }),
+  setAIError: (userId, error) => set((state) => ({ aiErrors: { ...state.aiErrors, [userId]: error } })),
+  revealAIHint: (userId) => set((state) => ({ aiReveal: { ...state.aiReveal, [userId]: (state.aiReveal[userId] ?? 0) + 1 } })),
   setTournament: (tournament) => set({ tournament }),
   mergeTournament: (patch) => set((state) => ({ tournament: state.tournament ? { ...state.tournament, ...patch } : state.tournament })),
   set: (patch) => set(patch),

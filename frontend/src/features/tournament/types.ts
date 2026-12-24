@@ -22,6 +22,7 @@ export interface Tournament extends TournamentTranslations {
   is_live: boolean;
   show_results: boolean;
   use_chat: boolean;
+  use_ai: boolean;
   level: string | null;
   task_provider: string | null;
   task_pack_name: string | null;

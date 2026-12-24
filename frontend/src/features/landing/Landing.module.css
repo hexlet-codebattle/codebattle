@@ -136,7 +136,21 @@
   min-height: var(--button-height);
   padding-block: 10px;
 
+  &[data-with-left-section] {
+    padding-inline: var(--button-padding-x);
+  }
+
+  & :global(.mantine-Button-inner) {
+    width: 100%;
+    justify-content: center;
+  }
+
+  & :global(.mantine-Button-section) {
+    margin-inline-end: var(--mantine-spacing-xs);
+  }
+
   & :global(.mantine-Button-label) {
+    flex: 0 0 auto;
     white-space: normal;
     text-align: center;
   }

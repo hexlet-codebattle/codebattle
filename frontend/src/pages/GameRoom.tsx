@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { type ChatApi, useChat } from '@/features/chat/useChat';
 import { ChatDrawer } from '@/features/game/components/ChatDrawer';
+import { AIAdvisorBar } from '@/features/game/components/ai/AIAdvisorBar';
 import { EditorPane } from '@/features/game/components/EditorPane';
 import { GameCanceled } from '@/features/game/components/GameCanceled';
 import { GameResultModal } from '@/features/game/components/GameResultModal';
@@ -15,6 +16,7 @@ import { PlaybookReview } from '@/features/game/components/PlaybookReview';
 import { PracticeGuide } from '@/features/game/components/PracticeGuide';
 import { RematchBanner } from '@/features/game/components/RematchControls';
 import { ReplayBar } from '@/features/game/components/ReplayBar';
+import { AIProcessingPopover } from '@/features/game/components/ai/AIProcessingPopover';
 import { type BriefTab, TaskBrief } from '@/features/game/components/TaskBrief';
 import { TopBar } from '@/features/game/components/TopBar';
 import { TournamentBox } from '@/features/game/components/TournamentBox';
@@ -59,6 +61,8 @@ interface LayoutProps {
   canManage?: boolean;
   /** History of a game that still runs: offer the way back. */
   liveGame?: boolean;
+  /** Optional map of overlays to render inside each player's editor pane (e.g. AI prompt popup during replay). */
+  editorOverlays?: Record<number, ReactNode>;
 }
 
 // Stand-in for games without a chat, so the unread hook keeps its call order.
@@ -69,7 +73,7 @@ const NO_CHAT = { messages: [], online: false } as unknown as ChatApi;
  * then both editors at full width with their results under them. The chat peeks from the strip
  * (latest messages, spectators) and opens in full in a drawer.
  */
-function RoomBody({ game, api, history = false, aside, chat, footer, editable, allowClipboard, canManage = false, liveGame = false }: Omit<LayoutProps, 'withChat'> & { chat: ChatApi | null }) {
+function RoomBody({ game, api, history = false, aside, chat, footer, editable, allowClipboard, canManage = false, liveGame = false, editorOverlays }: Omit<LayoutProps, 'withChat'> & { chat: ChatApi | null }) {
   const { current_user: me } = useSharedProps();
   // The task is open on every visit; collapsing it lasts for this page only.
   const [brief, setBrief] = useState(true);
@@ -168,8 +172,18 @@ function RoomBody({ game, api, history = false, aside, chat, footer, editable, a
         )}
 
         <main className={classes.editors} data-single={!right || undefined}>
-          {left && <EditorPane player={left} editable={editable} api={api} allowClipboard={allowClipboard} onShowTests={showTests} withSettings />}
-          {right && <EditorPane player={right} editable={false} api={api} allowClipboard={allowClipboard} />}
+          {left && (
+            <div className={classes.seat}>
+              <EditorPane player={left} editable={editable} api={api} allowClipboard={allowClipboard} onShowTests={showTests} withSettings overlay={editorOverlays?.[left.id]} />
+              {!history && game.use_ai && <AIAdvisorBar player={left} isMe={left.id === me.id} api={api} />}
+            </div>
+          )}
+          {right && (
+            <div className={classes.seat}>
+              <EditorPane player={right} editable={false} api={api} allowClipboard={allowClipboard} overlay={editorOverlays?.[right.id]} />
+              {!history && game.use_ai && <AIAdvisorBar player={right} isMe={right.id === me.id} api={api} />}
+            </div>
+          )}
         </main>
         {stacked && aside}
         {footer}
@@ -252,9 +266,13 @@ function HistoryRoom({ props }: { props: PageProps }) {
     if (!step) return;
     const store = useGameStore.getState();
     Object.entries(step.players).forEach(([id, player]) => {
-      store.setEditor(Number(id), { text: player.text, lang: player.lang });
-      store.setChecking(Number(id), player.checking);
-      if (player.output) store.setOutput(Number(id), player.output);
+      const uId = Number(id);
+      store.setEditor(uId, { text: player.text, lang: player.lang });
+      store.setChecking(uId, player.checking);
+      if (player.output) store.setOutput(uId, player.output);
+      store.setAIProcessing(uId, player.aiProcessing ?? false);
+      store.setAIHint(uId, player.aiHint ?? null);
+      if (player.aiSettings) store.patchAISettings(uId, player.aiSettings);
     });
   }, [steps, index]);
 
@@ -289,6 +307,24 @@ function HistoryRoom({ props }: { props: PageProps }) {
     )
   ) : null;
 
+  const currentStep = steps && index != null ? steps[index] : null;
+  const processingEntry = currentStep
+    ? Object.entries(currentStep.players).find(([_id, player]) => Boolean(player.aiProcessing))
+    : null;
+  const processingPlayerId = processingEntry ? Number(processingEntry[0]) : null;
+  const processingPlayer = processingPlayerId
+    ? game.players.find((player) => player.id === processingPlayerId)
+    : undefined;
+  const processingPrompt = processingEntry ? processingEntry[1].aiPrompt : null;
+
+  const editorOverlays = processingPlayerId
+    ? {
+        [processingPlayerId]: (
+          <AIProcessingPopover player={processingPlayer} prompt={processingPrompt} />
+        ),
+      }
+    : undefined;
+
   return (
     <RoomLayout
       game={game}
@@ -300,6 +336,7 @@ function HistoryRoom({ props }: { props: PageProps }) {
       editable={false}
       allowClipboard={props.can_manage_game}
       canManage={props.can_manage_game}
+      editorOverlays={editorOverlays}
     />
   );
 }

@@ -414,7 +414,32 @@
 
 /* ---------- editor pane ---------- */
 
+.seat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+
+  > section:first-child {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  > section:not(:first-child) {
+    flex: none;
+  }
+
+  @media (max-width: $mantine-breakpoint-md) {
+    > section:first-child {
+      height: 70dvh;
+    }
+  }
+}
+
 .pane {
+  position: relative;
   display: flex;
   flex-direction: column;
   /* Fills the room under the task strip, down to the floor. */

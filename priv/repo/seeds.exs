@@ -312,6 +312,12 @@ for level <- levels do
     |> Repo.insert!()
 end
 
+# Seed AI Configuration if not already seeded
+if is_nil(Codebattle.Customization.get("ai_config")) do
+  default_ai_config = %{"providers" => []}
+  Codebattle.Customization.upsert("ai_config", Jason.encode!(default_ai_config))
+end
+
 # Build users for load tests with clans
 Enum.each(1..100, fn id ->
   Clan.find_or_create_by_clan("clan_#{id}", 1)

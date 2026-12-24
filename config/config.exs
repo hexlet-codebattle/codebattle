@@ -182,7 +182,17 @@ config :logger, :console,
   metadata: [:request_id]
 
 # OAuth codes, PKCE verifiers and consent envelopes must not enter request logs.
-config :phoenix, :filter_parameters, ["password", "token", "code", "secret", "request", "authorization"]
+config :phoenix, :filter_parameters, [
+  "password",
+  "token",
+  "code",
+  "secret",
+  "request",
+  "authorization",
+  "api_key",
+  "encrypted_api_key"
+]
+
 config :phoenix, :json_library, Jason
 
 config :porcelain, goon_warn_if_missing: false

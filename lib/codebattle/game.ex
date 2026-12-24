@@ -78,6 +78,7 @@ defmodule Codebattle.Game do
     field(:is_tournament, :boolean, default: false, virtual: true)
     field(:locked, :boolean, default: false, virtual: true)
     field(:task_type, :string, default: "algorithms")
+    field(:use_ai, :boolean, default: true)
 
     timestamps()
   end
@@ -109,6 +110,7 @@ defmodule Codebattle.Game do
       :tournament_id,
       :type,
       :use_chat,
+      :use_ai,
       :use_timer,
       :visibility_type,
       :was_cheated

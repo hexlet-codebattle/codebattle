@@ -34,6 +34,7 @@ defmodule Codebattle.Tournament.SeasonTournamentGeneratorRunner do
     :ranking_type,
     :access_type,
     :use_chat,
+    :use_ai,
     :use_timer
   ]
 

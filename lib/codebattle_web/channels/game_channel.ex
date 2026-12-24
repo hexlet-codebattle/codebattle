@@ -2,8 +2,12 @@ defmodule CodebattleWeb.GameChannel do
   @moduledoc false
   use CodebattleWeb, :channel
 
+  alias Codebattle.AI.Advisor
+  alias Codebattle.AI.Proxy
   alias Codebattle.Game.Context
+  alias Codebattle.Game.Server
   alias Codebattle.Tournament
+  alias Codebattle.User.AISettings
   alias CodebattleWeb.Api.GameView
 
   require Logger
@@ -11,6 +15,18 @@ defmodule CodebattleWeb.GameChannel do
   @telemetry_limit_window_ms 10_000
   @max_editor_summaries_per_window 20
   @max_editor_summary_events_per_window 2_000
+
+  @ai_hint_quota 10
+  @ai_cooldown_seconds 8
+  @ai_max_prompt_length 500
+  @ai_max_test_output_length 2_000
+
+  # Hard upper bound for a single AI hint request. The HTTP client already has
+  # a timeout, but a provider that keeps the connection open can still leave the
+  # task hanging forever, which would leave the game stuck in `ai_processing?`
+  # (infinite spinner, no hint or error). This backstop guarantees the task
+  # always resolves so the spinner is always stopped.
+  defp ai_request_timeout, do: Application.get_env(:codebattle, :ai_request_timeout, 30_000)
 
   def join("game:" <> game_id, _payload, socket) do
     game = Context.get_game!(game_id)
@@ -38,11 +54,13 @@ defmodule CodebattleWeb.GameChannel do
 
     {:ok,
      %{
-       game: GameView.render_game(game, head_to_head)
+       game: GameView.render_game(game, head_to_head),
+       ai: ai_join_payload(game, socket.assigns.current_user)
      },
      socket
      |> assign(game_id: game_id, tournament_id: nil, follow_id: nil, banned?: false)
-     |> assign_editor_summary_rate_limit()}
+     |> assign_editor_summary_rate_limit()
+     |> assign_ai_state()}
   end
 
   defp join_tournament_game(game, socket, game_id) do
@@ -76,6 +94,7 @@ defmodule CodebattleWeb.GameChannel do
      %{
        active_game_id: active_game_id,
        game: game_params,
+       ai: ai_join_payload(game, socket.assigns.current_user),
        current_player: current_player,
        in_main_draw: in_main_draw,
        tournament: %{
@@ -108,7 +127,8 @@ defmodule CodebattleWeb.GameChannel do
        game_id: game_id,
        follow_id: follow_id
      )
-     |> assign_editor_summary_rate_limit()}
+     |> assign_editor_summary_rate_limit()
+     |> assign_ai_state()}
   end
 
   # The top five plus the viewer's own row (when they play in this tournament).
@@ -302,6 +322,10 @@ defmodule CodebattleWeb.GameChannel do
            editor_lang: lang_slug
          }) do
       {:ok, game, %{solution_status: solution_status, check_result: check_result} = result} ->
+        if failed_check_status?(check_result) do
+          Cachex.put(:ai_advisor_cache, ai_failed_key(game.id, user.id), true)
+        end
+
         broadcast!(socket, "user:check_complete", %{
           solution_status: solution_status,
           user_id: user.id,
@@ -316,6 +340,94 @@ defmodule CodebattleWeb.GameChannel do
 
       {:error, reason} ->
         {:reply, {:error, %{reason: reason}}, socket}
+    end
+  end
+
+  def handle_in("ai:opt_out", _payload, socket) do
+    user = socket.assigns.current_user
+    {:ok, settings} = AISettings.set_enabled(user, false)
+
+    socket = assign(socket, :ai_credentials, nil)
+    broadcast_ai_settings(socket, user.id, settings)
+    {:reply, {:ok, %{enabled: false, ai: AISettings.public_view(settings)}}, socket}
+  end
+
+  def handle_in("ai:opt_in", _payload, socket) do
+    user = socket.assigns.current_user
+    {:ok, settings} = AISettings.set_enabled(user, true)
+
+    socket = assign_ai_credentials(socket, settings)
+    broadcast_ai_settings(socket, user.id, settings)
+    {:reply, {:ok, %{enabled: true, ai: AISettings.public_view(settings)}}, socket}
+  end
+
+  def handle_in("ai:disconnect", _payload, socket) do
+    user = socket.assigns.current_user
+    {:ok, _} = AISettings.clear_api_key(user)
+    settings = AISettings.get_by_user_id(user.id)
+
+    socket = assign(socket, :ai_credentials, nil)
+    {:reply, {:ok, %{ai: AISettings.public_view(settings)}}, socket}
+  end
+
+  def handle_in("ai:typing", payload, socket) do
+    user = socket.assigns.current_user
+    typing = payload["typing"] == true
+    draft = payload |> Map.get("draft", "") |> to_string() |> String.slice(0, 500)
+
+    broadcast_from!(socket, "game:opponent_ai_typing", %{
+      user_id: user.id,
+      typing: typing,
+      draft: draft
+    })
+
+    {:noreply, socket}
+  end
+
+  def handle_in("ai:dismiss_hint", _payload, socket) do
+    user = socket.assigns.current_user
+
+    Server.update_playbook(socket.assigns.game_id, :ai_dismiss_hint, %{
+      id: user.id
+    })
+
+    broadcast!(socket, "game:opponent_ai_dismiss_hint", %{
+      user_id: user.id
+    })
+
+    {:noreply, socket}
+  end
+
+  def handle_in("ai:request_hint", payload, socket) do
+    user = socket.assigns.current_user
+    prompt = payload["prompt"] |> to_string() |> String.trim()
+    line = normalize_ai_line(payload["line"])
+
+    cond do
+      prompt == "" ->
+        {:reply, {:error, %{reason: "empty_prompt", message: "Ask a question first"}}, socket}
+
+      String.length(prompt) > @ai_max_prompt_length ->
+        {:reply, {:error, %{reason: "prompt_too_long", message: "Question is too long"}}, socket}
+
+      true ->
+        handle_ai_request_hint(socket, user, prompt, line)
+    end
+  end
+
+  def handle_in("ai:test_connection", payload, socket) do
+    user = socket.assigns.current_user
+
+    with :ok <- validate_ai_connection_params(user, payload),
+         {:ok, key} <- resolve_api_key(socket, user, payload["api_key"]) do
+      provider = payload["provider"]
+      model = String.trim(payload["model"])
+      api_url = payload["api_url"]
+      opts = if provider == "custom", do: [api_url: api_url], else: []
+      handle_test_connection(socket, user, provider, model, key, payload["api_key"], api_url, opts)
+    else
+      {:error, reason, message} ->
+        {:reply, {:error, %{reason: reason, message: message}}, socket}
     end
   end
 
@@ -642,10 +754,546 @@ defmodule CodebattleWeb.GameChannel do
     {:noreply, socket}
   end
 
+  def handle_info({:ai_hint_result, ref, result, prompt, provider, model, prompt_id}, socket) do
+    if socket.assigns[:ai_request_ref] == ref do
+      user = socket.assigns.current_user
+      game_id = Context.get_game!(socket.assigns.game_id).id
+      now = System.monotonic_time(:millisecond)
+
+      case result do
+        {:ok, diagnostic} ->
+          hint_id = Ecto.UUID.generate()
+          state = get_ai_state(game_id, user.id)
+          hints_used = state.hints_used + 1
+          quota_left = max(@ai_hint_quota - hints_used, 0)
+
+          put_ai_state(game_id, user.id, %{
+            hints_used: hints_used,
+            cooldown_until: now + @ai_cooldown_seconds * 1_000
+          })
+
+          Server.update_playbook(socket.assigns.game_id, :ai_hint_complete, %{
+            id: user.id,
+            hint_id: hint_id,
+            prompt_id: prompt_id,
+            mode: "bug_advisor",
+            status: "ok",
+            target_line: diagnostic.target_line,
+            prompt: prompt,
+            provider: provider,
+            model: model,
+            cooldown_seconds: @ai_cooldown_seconds,
+            diagnostic: %{
+              location: diagnostic.location,
+              issue: diagnostic.issue,
+              direction: diagnostic.direction
+            }
+          })
+
+          broadcast!(socket, "game:opponent_ai_hint", %{
+            id: hint_id,
+            prompt_id: prompt_id,
+            user_id: user.id,
+            target_line: diagnostic.target_line,
+            hint_quota_left: quota_left,
+            cooldown_seconds: @ai_cooldown_seconds,
+            diagnostic: %{
+              location: diagnostic.location,
+              issue: diagnostic.issue,
+              direction: diagnostic.direction
+            },
+            prompt: prompt
+          })
+
+          {:noreply, assign(socket, ai_processing?: false, ai_request_ref: nil)}
+
+        {:error, reason, message} ->
+          Server.update_playbook(socket.assigns.game_id, :ai_hint_complete, %{
+            id: user.id,
+            prompt_id: prompt_id,
+            status: "error",
+            reason: to_string(reason),
+            message: message,
+            provider: provider,
+            model: model
+          })
+
+          broadcast!(socket, "game:opponent_ai_error", %{
+            prompt_id: prompt_id,
+            user_id: user.id,
+            reason: to_string(reason),
+            message: message
+          })
+
+          {:noreply, assign(socket, ai_processing?: false, ai_request_ref: nil)}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
   # Tournament broadcasts this channel does not forward (joins, results, ...) arrive
   # here for every game of a large tournament; logging them would flood the logger.
   def handle_info(_message, socket) do
     {:noreply, socket}
+  end
+
+  defp assign_ai_state(socket) do
+    user = socket.assigns.current_user
+    connection = AISettings.get_by_user_id(user.id)
+
+    ai_credentials =
+      if AISettings.connected?(connection) do
+        case AISettings.api_key(connection) do
+          {:ok, key} ->
+            %{
+              provider: connection.provider,
+              model: connection.model,
+              api_url: connection.api_url,
+              api_key: key
+            }
+
+          _ ->
+            nil
+        end
+      end
+
+    assign(socket, ai_processing?: false, ai_request_ref: nil, ai_credentials: ai_credentials)
+  end
+
+  defp ai_join_payload(game, user) do
+    players = game.players || []
+
+    players_ai =
+      Map.new(players, fn player ->
+        settings = opponent_settings(player)
+
+        view =
+          if settings do
+            settings
+            |> AISettings.public_view()
+            |> Map.put(:user_id, player.id)
+            |> Map.merge(%{
+              hint_quota_left: get_quota_left(game.id, player.id),
+              cooldown_seconds: get_cooldown_left(game.id, player.id)
+            })
+          else
+            %{user_id: player.id, enabled: false, connected: false}
+          end
+
+        {to_string(player.id), view}
+      end)
+
+    opponent = Enum.find(players, &(&1.id != user.id))
+    opponent_settings = opponent_settings(opponent)
+
+    me_settings = AISettings.get_by_user_id(user.id)
+
+    me_view =
+      me_settings
+      |> AISettings.public_view()
+      |> Map.merge(%{
+        hint_quota_left: get_quota_left(game.id, user.id),
+        cooldown_seconds: get_cooldown_left(game.id, user.id)
+      })
+
+    %{
+      me: me_view,
+      opponent: opponent_view(opponent, opponent_settings),
+      players: players_ai
+    }
+  end
+
+  defp opponent_settings(nil), do: nil
+
+  defp opponent_settings(%{is_bot: true}), do: nil
+  defp opponent_settings(%{is_guest: true}), do: nil
+  defp opponent_settings(%{id: id}), do: AISettings.get_by_user_id(id)
+
+  defp opponent_view(nil, _settings), do: nil
+  defp opponent_view(%{is_bot: true}, _settings), do: nil
+  defp opponent_view(%{is_guest: true}, _settings), do: nil
+
+  defp opponent_view(%{id: id}, settings) do
+    settings
+    |> AISettings.public_view()
+    |> Map.put(:user_id, id)
+  end
+
+  defp assign_ai_credentials(socket, connection) do
+    if AISettings.connected?(connection) do
+      assign(socket, :ai_credentials, %{
+        provider: connection.provider,
+        model: Map.get(connection, :model) || Map.get(connection, :default_model),
+        api_url: connection.api_url,
+        encrypted_api_key: connection.encrypted_api_key
+      })
+    else
+      assign(socket, :ai_credentials, nil)
+    end
+  end
+
+  defp broadcast_ai_settings(socket, user_id, settings) do
+    broadcast!(socket, "game:ai_settings_updated", %{
+      user_id: user_id,
+      ai: AISettings.public_view(settings)
+    })
+  end
+
+  defp resolve_api_key(socket, user, api_key) when is_binary(api_key) and api_key != "" do
+    case String.trim(api_key) do
+      "" -> resolve_saved_api_key(socket, user)
+      trimmed -> {:ok, trimmed}
+    end
+  end
+
+  defp resolve_api_key(socket, user, _api_key), do: resolve_saved_api_key(socket, user)
+
+  defp resolve_saved_api_key(socket, user) do
+    case socket.assigns[:ai_credentials] do
+      %{encrypted_api_key: encrypted} when is_binary(encrypted) ->
+        case Codebattle.Crypto.decrypt(encrypted) do
+          {:ok, key} -> {:ok, key}
+          _ -> {:error, "invalid_api_key", "Saved API key could not be decrypted"}
+        end
+
+      _ ->
+        case AISettings.api_key(AISettings.get_by_user_id(user.id)) do
+          {:ok, key} -> {:ok, key}
+          _ -> {:error, "missing_api_key", "Add your API key"}
+        end
+    end
+  end
+
+  defp validate_ai_connection_params(user, payload) do
+    provider = payload["provider"]
+    model = payload["model"]
+    api_url = payload["api_url"]
+
+    cond do
+      not Codebattle.AI.Config.valid_provider_and_model?(provider, model, user) ->
+        if provider == "custom" and not Codebattle.User.admin_or_moderator?(user) do
+          {:error, "forbidden", "Custom provider is restricted to administrators"}
+        else
+          {:error, "unsupported_provider", "Unsupported provider or model"}
+        end
+
+      String.trim(model) == "" ->
+        {:error, "missing_model", "Select a model"}
+
+      provider == "custom" and (not is_binary(api_url) or not String.starts_with?(api_url, ["http://", "https://"])) ->
+        {:error, "invalid_api_url", "Enter a valid HTTP(S) API URL"}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp handle_test_connection(socket, user, provider, model, key, new_api_key, api_url, opts) do
+    case Proxy.verify_credentials(provider, key, model, opts) do
+      {:ok, %{status: :active}} ->
+        attrs =
+          %{"provider" => provider, "default_model" => model}
+          |> maybe_put_api_key(new_api_key)
+          |> maybe_put_api_url(api_url)
+
+        case AISettings.upsert(user, attrs) do
+          {:ok, settings} ->
+            socket = assign_ai_credentials(socket, settings)
+            broadcast_ai_settings(socket, user.id, settings)
+
+            {:reply,
+             {:ok,
+              %{
+                status: "active",
+                provider: provider,
+                model: model,
+                ai: AISettings.public_view(settings)
+              }}, socket}
+
+          {:error, _changeset} ->
+            {:reply, {:error, %{reason: "save_failed", message: "Could not save AI settings"}}, socket}
+        end
+
+      {:error, reason, message} ->
+        {:reply, {:error, %{reason: to_string(reason), message: message}}, socket}
+    end
+  end
+
+  defp maybe_put_api_url(attrs, api_url) when is_binary(api_url) and api_url != "" do
+    Map.put(attrs, "api_url", api_url)
+  end
+
+  defp maybe_put_api_url(attrs, _api_url), do: attrs
+
+  defp maybe_put_api_key(attrs, api_key) when is_binary(api_key) do
+    if String.trim(api_key) == "", do: attrs, else: Map.put(attrs, "api_key", api_key)
+  end
+
+  defp maybe_put_api_key(attrs, _api_key), do: attrs
+
+  defp handle_ai_request_hint(socket, user, prompt, line) do
+    game = Context.get_game!(socket.assigns.game_id)
+
+    if game.use_ai do
+      game_id = game.id
+      now = System.monotonic_time(:millisecond)
+      state = get_ai_state(game_id, user.id)
+      cooldown_left = cooldown_left(state, now)
+      quota_left = max(@ai_hint_quota - state.hints_used, 0)
+
+      cond do
+        game.state not in ["playing", "game_over", "timeout", "canceled"] ->
+          {:reply, {:error, %{reason: "game_not_playing", message: "AI hints are available only during or after a game"}},
+           socket}
+
+        not failed_check?(game, user.id) ->
+          {:reply,
+           {:error, %{reason: "no_failed_check", message: "Run tests and get a failure before asking for a hint"}},
+           socket}
+
+        Map.get(socket.assigns, :ai_processing?, false) ->
+          {:reply, {:error, %{reason: "processing", message: "AI is already analyzing your code"}}, socket}
+
+        cooldown_left > 0 ->
+          {:reply, {:error, %{reason: "Cooldown active", message: "Cooldown active", cooldown_seconds: cooldown_left}},
+           socket}
+
+        quota_left <= 0 ->
+          {:reply, {:error, %{reason: "quota_exceeded", message: "No hints left in this game"}}, socket}
+
+        true ->
+          start_ai_request(socket, game, user, prompt, line, quota_left)
+      end
+    else
+      {:reply, {:error, %{reason: "ai_forbidden", message: "AI Assistant is disabled for this game"}}, socket}
+    end
+  end
+
+  defp start_ai_request(socket, game, user, prompt, _line, quota_left) do
+    case fetch_or_resolve_creds(socket, user) do
+      {:ok, creds} ->
+        launch_ai_task_with_creds(socket, game, user, creds, prompt, quota_left)
+
+      {:error, reason, message} ->
+        {:reply, {:error, %{reason: reason, message: message}}, socket}
+    end
+  end
+
+  defp fetch_or_resolve_creds(socket, user) do
+    case socket.assigns[:ai_credentials] do
+      %{encrypted_api_key: encrypted} = creds when is_binary(encrypted) ->
+        {:ok, creds}
+
+      _ ->
+        resolve_user_creds(user)
+    end
+  end
+
+  defp resolve_user_creds(user) do
+    settings = AISettings.get_by_user_id(user.id)
+
+    cond do
+      is_nil(settings) ->
+        {:error, "ai_disabled", "AI Assistant is turned off"}
+
+      not AISettings.connected?(settings) ->
+        {:error, "missing_api_key", "Add your API key"}
+
+      true ->
+        {:ok,
+         %{
+           provider: settings.provider,
+           model: Map.get(settings, :model) || Map.get(settings, :default_model),
+           api_url: settings.api_url,
+           encrypted_api_key: settings.encrypted_api_key
+         }}
+    end
+  end
+
+  defp launch_ai_task_with_creds(socket, game, user, creds, prompt, quota_left) do
+    prompt_id = Ecto.UUID.generate()
+    provider = creds.provider
+    model = creds.model
+
+    Server.update_playbook(socket.assigns.game_id, :ai_request_hint, %{
+      id: user.id,
+      prompt_id: prompt_id,
+      prompt: prompt,
+      provider: provider,
+      model: model,
+      mode: "bug_advisor"
+    })
+
+    broadcast!(socket, "game:opponent_ai_processing", %{
+      prompt_id: prompt_id,
+      user_id: user.id,
+      provider: provider,
+      model: model
+    })
+
+    spawn_ai_advisor_task(socket, game, user, creds, prompt_id, prompt, quota_left)
+  end
+
+  defp spawn_ai_advisor_task(socket, game, user, creds, prompt_id, prompt, quota_left) do
+    provider = creds.provider
+    model = creds.model
+    encrypted_key = creds.encrypted_api_key
+
+    params = %{
+      mode: :bug_advisor,
+      task: task_description(game),
+      code: editor_text(game, user.id),
+      lang: editor_lang(game, user.id),
+      test_output: test_output(game, user.id),
+      user_prompt: prompt
+    }
+
+    channel_pid = self()
+    ref = make_ref()
+    opts = if provider == "custom" and creds[:api_url], do: [api_url: creds.api_url], else: []
+
+    Task.Supervisor.start_child(task_supervisor(), fn ->
+      task = Task.async(fn -> perform_ai_hint_request(encrypted_key, provider, model, params, opts) end)
+
+      result = parse_ai_task_yield(Task.yield(task, ai_request_timeout()) || Task.shutdown(task))
+
+      send(channel_pid, {:ai_hint_result, ref, result, prompt, provider, model, prompt_id})
+    end)
+
+    socket = assign(socket, ai_processing?: true, ai_request_ref: ref)
+
+    {:reply,
+     {:ok,
+      %{prompt_id: prompt_id, status: "processing", hint_quota_left: quota_left, cooldown_seconds: @ai_cooldown_seconds}},
+     socket}
+  end
+
+  defp perform_ai_hint_request(encrypted_key, provider, model, params, opts) do
+    case Codebattle.Crypto.decrypt(encrypted_key) do
+      {:ok, key} ->
+        try do
+          Advisor.request_hint(provider, key, model, params, opts)
+        rescue
+          e ->
+            {:error, :internal_error, Exception.message(e)}
+        catch
+          kind, reason ->
+            {:error, :internal_error, "#{kind}: #{inspect(reason)}"}
+        end
+
+      {:error, _reason} ->
+        {:error, :invalid_api_key, "Saved API key could not be decrypted"}
+    end
+  end
+
+  defp parse_ai_task_yield({:ok, {:ok, diagnostic}}), do: {:ok, diagnostic}
+  defp parse_ai_task_yield({:ok, {:error, reason, message}}) when is_binary(message), do: {:error, reason, message}
+  defp parse_ai_task_yield({:ok, {:error, reason}}), do: {:error, reason, "AI request failed: #{inspect(reason)}"}
+  defp parse_ai_task_yield({:ok, other}), do: {:error, :unexpected_response, "Unexpected response: #{inspect(other)}"}
+  defp parse_ai_task_yield(nil), do: {:error, :timeout, "The model did not answer in time"}
+
+  defp task_supervisor do
+    :codebattle
+    |> Application.get_env(Codebattle.AI, [])
+    |> Keyword.get(:task_supervisor, Codebattle.AI.TaskSupervisor)
+  end
+
+  defp get_quota_left(game_id, user_id) do
+    state = get_ai_state(game_id, user_id)
+    max(@ai_hint_quota - state.hints_used, 0)
+  end
+
+  defp get_cooldown_left(game_id, user_id) do
+    state = get_ai_state(game_id, user_id)
+    now = System.monotonic_time(:millisecond)
+    cooldown_left(state, now)
+  end
+
+  defp cooldown_left(%{cooldown_until: until}, now) when is_integer(until) do
+    (until - now) |> max(0) |> div(1_000)
+  end
+
+  defp cooldown_left(_state, _now), do: 0
+
+  defp ai_state_key(game_id, user_id), do: {__MODULE__, :ai_state, game_id, user_id}
+
+  defp get_ai_state(game_id, user_id) do
+    case Cachex.get(:ai_advisor_cache, ai_state_key(game_id, user_id)) do
+      {:ok, %{} = state} -> Map.merge(%{hints_used: 0, cooldown_until: nil}, state)
+      _ -> %{hints_used: 0, cooldown_until: nil}
+    end
+  end
+
+  defp put_ai_state(game_id, user_id, state) do
+    Cachex.put(:ai_advisor_cache, ai_state_key(game_id, user_id), state)
+  end
+
+  defp failed_check?(game, user_id) do
+    case Cachex.get(:ai_advisor_cache, ai_failed_key(game.id, user_id)) do
+      {:ok, true} ->
+        true
+
+      _ ->
+        case player_by_id(game, user_id) do
+          %{check_result: %{status: status}} when status in ["failure", "error"] -> true
+          _ -> false
+        end
+    end
+  end
+
+  defp ai_failed_key(game_id, user_id), do: {__MODULE__, :ai_failed, game_id, user_id}
+
+  defp failed_check_status?(%{status: status}) when status in ["failure", "error"], do: true
+  defp failed_check_status?(_check_result), do: false
+
+  defp normalize_ai_line(line) when is_integer(line) and line > 0, do: line
+
+  defp normalize_ai_line(line) when is_binary(line) do
+    case Integer.parse(line) do
+      {value, _} when value > 0 -> value
+      _ -> 1
+    end
+  end
+
+  defp normalize_ai_line(_line), do: 1
+
+  defp task_description(%{task: %{description_en: description}}) when is_binary(description) and description != "",
+    do: description
+
+  defp task_description(%{task: %{description_ru: description}}) when is_binary(description) and description != "",
+    do: description
+
+  defp task_description(%{task: %{name: name}}) when is_binary(name), do: name
+  defp task_description(_game), do: ""
+
+  defp player_by_id(game, user_id), do: Enum.find(game.players, &(&1.id == user_id))
+
+  defp editor_text(game, user_id) do
+    case player_by_id(game, user_id) do
+      nil -> ""
+      player -> player.editor_text || ""
+    end
+  end
+
+  defp editor_lang(game, user_id) do
+    case player_by_id(game, user_id) do
+      nil -> ""
+      player -> player.editor_lang || ""
+    end
+  end
+
+  defp test_output(game, user_id) do
+    case player_by_id(game, user_id) do
+      %{check_result: %{result: result, output: output}} ->
+        [result, output]
+        |> Enum.reject(&(&1 in [nil, ""]))
+        |> Enum.join("\n")
+        |> String.slice(0, @ai_max_test_output_length)
+
+      _ ->
+        ""
+    end
   end
 
   defp handle_rematch_result(result, socket) do

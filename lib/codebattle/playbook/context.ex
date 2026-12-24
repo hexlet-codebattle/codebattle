@@ -20,6 +20,9 @@ defmodule Codebattle.Playbook.Context do
     :start_check,
     :check_complete,
     :game_over,
+    :ai_request_hint,
+    :ai_hint_complete,
+    :ai_dismiss_hint,
     # Marks the end of a timed-out game, so a replay's timeline spans the whole game
     # instead of stopping at the last chat/editor event.
     :timeout

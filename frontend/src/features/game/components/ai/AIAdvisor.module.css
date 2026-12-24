@@ -1,0 +1,52 @@
+.bar {
+  flex: none;
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-radius);
+  background: var(--cb-panel, var(--cb-editor));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.content {
+  padding: 4px 8px 6px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.prompt {
+  flex: 1;
+  min-width: 0;
+}
+
+.diagnostic {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.location {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.draft {
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  margin-left: auto;
+}

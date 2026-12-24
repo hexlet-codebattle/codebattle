@@ -29,7 +29,8 @@ defmodule CodebattleWeb.PublicApi.V1.TournamentController do
     "match_timeout_seconds" => {:integer, range: {60, 3600}},
     "round_timeout_seconds" => {:integer, range: {60, 3600}},
     "break_duration_seconds" => {:integer, range: {0, 600}},
-    "use_chat" => {:boolean, []}
+    "use_chat" => {:boolean, []},
+    "use_ai" => {:boolean, []}
   }
   @create_required ~w(name description starts_at level)
   @join_spec %{"access_token" => {:string, length: {1, 255}}}

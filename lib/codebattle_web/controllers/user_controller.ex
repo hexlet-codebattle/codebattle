@@ -1,6 +1,7 @@
 defmodule CodebattleWeb.UserController do
   use CodebattleWeb, :controller
 
+  alias Codebattle.User.AISettings
   alias Codebattle.UserApiToken
   alias CodebattleWeb.Api.V1.SettingsController
   alias CodebattleWeb.AuthPage
@@ -44,7 +45,8 @@ defmodule CodebattleWeb.UserController do
       "api_tokens" => Enum.map(UserApiToken.list_active(user.id), &SettingsController.present_api_token/1),
       "oauth_connections" => SettingsController.present_connections(user.id),
       "mcp_links" => SettingsController.present_mcp_links(user.id),
-      "api_token_scopes" => SettingsController.available_scopes(user)
+      "api_token_scopes" => SettingsController.available_scopes(user),
+      "ai_settings" => AISettings.public_view(AISettings.get_by_user_id(user.id))
     })
   end
 end

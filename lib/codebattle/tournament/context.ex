@@ -469,6 +469,7 @@ defmodule Codebattle.Tournament.Context do
     :tournament_timeout_seconds,
     :type,
     :use_chat,
+    :use_ai,
     :use_async_ranking,
     :use_event_ranking,
     :use_infinite_break,

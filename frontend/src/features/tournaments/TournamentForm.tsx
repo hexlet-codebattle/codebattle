@@ -83,6 +83,7 @@ interface Values {
   tournament_timeout_seconds: number;
   break_duration_seconds: number;
   use_chat: boolean;
+  use_ai: boolean;
   ranking_type: string;
   use_async_ranking: boolean;
   score_strategy: string;
@@ -125,6 +126,7 @@ function defaults(last?: LastTournament | null, editing?: EditableTournament | n
     tournament_timeout_seconds: last?.tournament_timeout_seconds ?? 3600,
     break_duration_seconds: last?.break_duration_seconds ?? 10,
     use_chat: last?.use_chat ?? true,
+    use_ai: last?.use_ai ?? true,
     ranking_type: last?.ranking_type || 'by_user',
     use_async_ranking: editing?.use_async_ranking ?? false,
     score_strategy: last?.score_strategy || '75_percentile',
@@ -437,6 +439,13 @@ export function TournamentForm({ lastTournament = null, taskPackNames, editing =
                     description={t('Show the in-tournament chat to participants.')}
                     checked={values.use_chat}
                     onChange={(event) => set('use_chat', event.currentTarget.checked)}
+                  />
+                  <Switch
+                    label={t('Allow AI Assistant')}
+                    description={t('Allow players to use AI Assistant in tournament games.')}
+                    disabled={Boolean(editing?.grade && editing.grade !== 'open')}
+                    checked={editing?.grade && editing.grade !== 'open' ? false : values.use_ai}
+                    onChange={(event) => set('use_ai', event.currentTarget.checked)}
                   />
                   {isAdmin && (
                     <Switch

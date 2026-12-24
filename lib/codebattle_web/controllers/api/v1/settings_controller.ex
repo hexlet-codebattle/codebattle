@@ -1,9 +1,11 @@
 defmodule CodebattleWeb.Api.V1.SettingsController do
   use CodebattleWeb, :controller
 
+  alias Codebattle.AI.Proxy
   alias Codebattle.Mcp.Oauth
   alias Codebattle.Repo
   alias Codebattle.User
+  alias Codebattle.User.AISettings
   alias Codebattle.UserApiToken
   alias Codebattle.UserSession
   alias CodebattleWeb.EmailChangeRateLimit
@@ -305,6 +307,107 @@ defmodule CodebattleWeb.Api.V1.SettingsController do
     case Oauth.disconnect(conn.assigns.current_user.id, id) do
       :ok -> json(conn, %{status: "ok"})
       {:error, _reason} -> conn |> put_status(:not_found) |> json(%{error: "connection not found"})
+    end
+  end
+
+  def test_ai_connection(conn, params) do
+    user = conn.assigns.current_user
+
+    with :ok <- validate_ai_connection_params(user, params),
+         {:ok, key} <- resolve_ai_key(user, params["api_key"]) do
+      execute_test_ai_connection(conn, user, params, key)
+    else
+      {:error, reason, message} ->
+        conn |> put_status(:bad_request) |> json(%{reason: reason, message: message})
+    end
+  end
+
+  defp execute_test_ai_connection(conn, user, params, key) do
+    provider = params["provider"]
+    model = String.trim(params["model"])
+    api_url = params["api_url"]
+    opts = if provider == "custom", do: [api_url: api_url], else: []
+
+    case Proxy.verify_credentials(provider, key, model, opts) do
+      {:ok, %{status: :active}} ->
+        save_and_reply_ai_connection(conn, user, provider, model, params["api_key"], api_url)
+
+      {:error, reason, message} ->
+        conn |> put_status(:unprocessable_entity) |> json(%{reason: to_string(reason), message: message})
+    end
+  end
+
+  defp save_and_reply_ai_connection(conn, user, provider, model, api_key, api_url) do
+    attrs =
+      %{"provider" => provider, "model" => model}
+      |> maybe_put_api_key(api_key)
+      |> maybe_put_api_url(api_url)
+
+    case AISettings.upsert(user, attrs) do
+      {:ok, settings} ->
+        json(conn, %{status: "active", provider: provider, model: model, ai: AISettings.public_view(settings)})
+
+      {:error, _changeset} ->
+        conn |> put_status(:unprocessable_entity) |> json(%{reason: "save_failed", message: "Could not save AI settings"})
+    end
+  end
+
+  defp validate_ai_connection_params(user, params) do
+    provider = params["provider"]
+    model = params["model"]
+    api_url = params["api_url"]
+
+    cond do
+      not Codebattle.AI.Config.valid_provider_and_model?(provider, model, user) ->
+        if provider == "custom" and not User.admin_or_moderator?(user) do
+          {:error, "forbidden", "Custom provider is restricted to administrators"}
+        else
+          {:error, "unsupported_provider", "Unsupported provider or model"}
+        end
+
+      String.trim(model) == "" ->
+        {:error, "missing_model", "Select a model"}
+
+      provider == "custom" and (not is_binary(api_url) or not String.starts_with?(api_url, ["http://", "https://"])) ->
+        {:error, "invalid_api_url", "Enter a valid HTTP(S) API URL"}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp maybe_put_api_key(attrs, api_key) when is_binary(api_key) do
+    if String.trim(api_key) == "", do: attrs, else: Map.put(attrs, "api_key", api_key)
+  end
+
+  defp maybe_put_api_key(attrs, _api_key), do: attrs
+
+  defp maybe_put_api_url(attrs, api_url) when is_binary(api_url) and api_url != "" do
+    Map.put(attrs, "api_url", api_url)
+  end
+
+  defp maybe_put_api_url(attrs, _api_url), do: attrs
+
+  def disconnect_ai(conn, _params) do
+    user = conn.assigns.current_user
+    {:ok, _} = AISettings.clear_api_key(user)
+    settings = AISettings.get_by_user_id(user.id)
+    json(conn, %{ai: AISettings.public_view(settings)})
+  end
+
+  defp resolve_ai_key(user, api_key) when is_binary(api_key) do
+    case String.trim(api_key) do
+      "" -> resolve_saved_ai_key(user)
+      trimmed -> {:ok, trimmed}
+    end
+  end
+
+  defp resolve_ai_key(user, _api_key), do: resolve_saved_ai_key(user)
+
+  defp resolve_saved_ai_key(user) do
+    case AISettings.api_key(AISettings.get_by_user_id(user.id)) do
+      {:ok, key} -> {:ok, key}
+      _ -> {:error, "missing_api_key", "Add your API key"}
     end
   end
 

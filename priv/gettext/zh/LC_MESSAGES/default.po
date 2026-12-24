@@ -8218,6 +8218,115 @@ msgstr "本轮未发放积分。"
 msgid "Tournament standings"
 msgstr "赛事总排名"
 
+msgid "Allow AI Assistant"
+msgstr "允许 AI 助手"
+
+msgid "Allow players to use AI Assistant in tournament games."
+msgstr "允许玩家在锦标赛对局中使用 AI 助手。"
+
+msgid "AI Assistant allowed"
+msgstr "已允许 AI 助手"
+
+msgid "Enable AI Assistant"
+msgstr "启用 AI 助手"
+
+msgid "AI Assistant"
+msgstr "AI 助手"
+
+msgid "Bug Advisor"
+msgstr "Bug Advisor"
+
+msgid "AI Assistant panel"
+msgstr "AI 助手面板"
+
+msgid "Show AI assistant panel under the editor"
+msgstr "在编辑器下方显示 AI 助手面板"
+
+msgid "AI Assistant settings"
+msgstr "AI 助手设置"
+
+msgid "Invalid API Key. Please check your key format and provider quota."
+msgstr "无效的 API 密钥。请检查密钥格式和提供商额度。"
+
+msgid "Your API key is encrypted and saved in your profile. It is reused automatically in all future battles."
+msgstr "您的 API 密钥已加密并保存至您的个人资料中，将在未来的所有对局中自动复用。"
+
+msgid "Saved key (leave empty to keep)"
+msgstr "已保存密钥（留空保持不变）"
+
+msgid "Testing Connection..."
+msgstr "正在测试连接..."
+
+msgid "Test Connection & Save"
+msgstr "测试连接并保存"
+
+msgid "AI Assistant inactive. Add your API key to enable."
+msgstr "AI 助手未激活。添加 API 密钥以启用。"
+
+msgid "Configure Key"
+msgstr "配置密钥"
+
+msgid "Configure model"
+msgstr "配置模型"
+
+msgid "Configure your BYOK (Bring Your Own Key) provider and default model for AI hints."
+msgstr "配置您的 BYOK（自带密钥）提供商和默认模型以获取 AI 提示。"
+
+msgid "Model is active and connected. To change the provider, model, or API key, disconnect first."
+msgstr "模型处于激活并连接状态。如需更改提供商、模型或 API 密钥，请先断开连接。"
+
+msgid "Analyzing bug..."
+msgstr "正在分析 Bug..."
+
+msgid "Submitted Prompt"
+msgstr "已发送 Prompt"
+
+msgid "Requesting hint..."
+msgstr "正在请求提示..."
+
+msgid "Don't use AI"
+msgstr "不使用 AI"
+
+msgid "AI Connected"
+msgstr "AI 已连接"
+
+msgid "is analyzing bug..."
+msgstr "正在分析 Error/Bug..."
+
+msgid "BYOK: Saved"
+msgstr "BYOK: 已保存"
+
+msgid "BYOK: Error"
+msgstr "BYOK: 错误"
+
+msgid "is typing prompt to AI..."
+msgstr "正在向 AI 输入提示词..."
+
+msgid "Bring your own key: your API key is saved in your profile"
+msgstr "Bring Your Own Key: 您的 API 密钥已保存至个人资料"
+
+msgid "Dismiss hint"
+msgstr "关闭提示"
+
+msgid "Clear hint"
+msgstr "清除提示"
+
+msgid "Ask the AI assistant about your bug..."
+msgstr "向 AI 助手询问代码中的 bug..."
+
+msgid "Run tests (F5) and fail first to unlock hints"
+msgstr "先运行测试 (F5) 并出现失败，方可解锁提示"
+
+msgid "Ask AI"
+msgstr "询问 AI"
+
+msgid "+ Check Edge Cases"
+msgstr "+ 检查边界条件"
+
+msgid "+ Type Analysis"
+msgstr "+ 类型分析"
+
+
 msgid "Round %{round} · stage %{stage} · group %{group}"
 msgstr "第 %{round} 轮 · 阶段 %{stage} · 第 %{group} 组"
 

@@ -117,9 +117,11 @@ export interface LastTournament extends TournamentTranslations {
   rounds_limit?: number;
   timeout_mode?: string;
   round_timeout_seconds?: number | null;
+  grade?: string;
   tournament_timeout_seconds?: number | null;
   break_duration_seconds?: number;
   use_chat?: boolean;
+  use_ai?: boolean;
   ranking_type?: string;
   use_async_ranking?: boolean;
   score_strategy?: string;

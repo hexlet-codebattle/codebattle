@@ -9,7 +9,7 @@ import { useSharedProps } from '@/shared/useSharedProps';
 import { parseServerDate } from '@/shared/date';
 
 import { isGameOver, useGameStore } from './store';
-import type { CheckResult, Game, GamePlayer, GameTournamentInfo, HeadToHead, TournamentPlayer, TournamentRankingEntry, TournamentLiveGame, WaitType } from './types';
+import type { AIHint, AISettingsInfo, CheckResult, Game, GamePlayer, GameTournamentInfo, HeadToHead, JoinAI, TournamentPlayer, TournamentRankingEntry, TournamentLiveGame, WaitType } from './types';
 
 const EDITOR_SYNC_MS = 250;
 const CURSOR_MS = 120;
@@ -22,6 +22,7 @@ interface JoinReply {
   tournament?: GameTournamentInfo;
   current_player?: TournamentPlayer | null;
   active_game_id?: number | null;
+  ai?: JoinAI;
 }
 
 /** Keeps the round clock (shared with the tournament page) in step with the server. */
@@ -99,6 +100,7 @@ export function useGame(gameId: number, { embedded = false, extraEvents = {} }: 
       // page comes back from history (Back after the game): then the server's copy wins.
       const mine = typedHere.current && store().game?.id === reply.game.id ? store().editors[me.id] : undefined;
       store().load(reply.game);
+      if (reply.ai) store().setAISettings(me.id, reply.ai);
       if (mine) store().setEditor(me.id, mine);
       if (reply.tournament) {
         store().setTournament(reply.tournament);
@@ -178,6 +180,31 @@ export function useGame(gameId: number, { embedded = false, extraEvents = {} }: 
       'user:unbanned': ({ user_id: userId }: { user_id: number }) => {
         const player = store().players[userId];
         if (player) store().setPlayers(Object.values({ ...store().players, [userId]: { ...player, is_banned: false } }));
+      },
+
+      // AI Bug-Advisor.
+      'game:opponent_ai_typing': ({ user_id: userId, typing, draft }: { user_id: number; typing: boolean; draft: string }) => {
+        store().setAITyping(userId, typing, draft ?? '');
+      },
+      'game:opponent_ai_processing': ({ user_id: userId }: { user_id: number }) => {
+        store().setAITyping(userId, false, '');
+        store().setAIError(userId, null);
+        store().setAIProcessing(userId, true);
+      },
+      'game:opponent_ai_hint': (payload: AIHint) => {
+        const uId = payload.user_id ?? me.id;
+        store().setAIHint(uId, payload);
+        if (uId === me.id && payload.hint_quota_left != null) store().patchAISettings(me.id, { hint_quota_left: payload.hint_quota_left });
+      },
+      'game:opponent_ai_dismiss_hint': ({ user_id: userId }: { user_id: number }) => {
+        store().dismissAIHint(userId);
+      },
+      'game:opponent_ai_error': ({ user_id: userId, reason, message }: { user_id: number; reason: string; message?: string }) => {
+        store().setAIProcessing(userId, false);
+        store().setAIError(userId, message ?? reason);
+      },
+      'game:ai_settings_updated': ({ user_id: userId, ai }: { user_id: number; ai: AISettingsInfo }) => {
+        store().patchAISettings(userId, ai);
       },
 
       // Tournament games.
@@ -346,6 +373,47 @@ export function useGame(gameId: number, { embedded = false, extraEvents = {} }: 
       sendEditorSummary,
       cursorReport,
       giveUp: () => cast('give_up'),
+      /** Asks the AI advisor for a hint on my failed check. */
+      requestAIHint: (prompt: string, line: number) =>
+        push<{ status: string; hint_quota_left: number; cooldown_seconds: number }>('ai:request_hint', { prompt, line })
+          .then((reply) => {
+            if (reply?.cooldown_seconds) {
+              store().patchAISettings(me.id, { cooldown_seconds: reply.cooldown_seconds });
+            }
+            return reply;
+          })
+          .catch((error: { reason?: string; message?: string } | Error) => {
+            if (!(error instanceof Error)) store().setAIError(me.id, error?.message ?? error?.reason ?? null);
+            throw error;
+          }),
+      sendAITyping: (typing: boolean, draft: string) => cast('ai:typing', { typing, draft }),
+      dismissAIHint: () => cast('ai:dismiss_hint', {}),
+      optOutAI: () =>
+        push<{ enabled: boolean; ai: AISettingsInfo }>('ai:opt_out')
+          .then((reply) => {
+            store().patchAISettings(me.id, reply.ai);
+            return reply;
+          })
+          .catch(() => undefined),
+      optInAI: () =>
+        push<{ enabled: boolean; ai: AISettingsInfo }>('ai:opt_in')
+          .then((reply) => {
+            store().patchAISettings(me.id, reply.ai);
+            return reply;
+          })
+          .catch(() => undefined),
+      testAIConnection: (payload: { provider: string; model: string; api_key?: string; api_url?: string }) =>
+        push<{ status: string; ai: AISettingsInfo }>('ai:test_connection', payload).then((reply) => {
+          store().patchAISettings(me.id, reply.ai);
+          return reply;
+        }),
+      disconnectAI: () =>
+        push<{ ai: AISettingsInfo }>('ai:disconnect')
+          .then((reply) => {
+            store().patchAISettings(me.id, reply.ai);
+            return reply;
+          })
+          .catch(() => undefined),
       sendRematch: () => push('rematch:send_offer').catch(rematchFailed),
       acceptRematch: () => push('rematch:accept_offer').catch(rematchFailed),
       rejectRematch: () => push('rematch:reject_offer').catch(rematchFailed),
@@ -359,7 +427,7 @@ export function useGame(gameId: number, { embedded = false, extraEvents = {} }: 
           })
           .catch(() => false),
     }),
-    [status, changeText, changeLang, check, cast, push, store, sendEditorSummary, cursorReport],
+    [status, changeText, changeLang, check, cast, push, store, sendEditorSummary, cursorReport, me.id],
   );
 }
 

@@ -1,7 +1,9 @@
-import { ActionIcon, Anchor, Group, Popover, SegmentedControl, SimpleGrid, Slider, Stack, Switch, Text, Tooltip, UnstyledButton, useComputedColorScheme } from '@mantine/core';
-import { IconSettings } from '@tabler/icons-react';
+import { ActionIcon, Anchor, Button, Divider, Group, Popover, SegmentedControl, SimpleGrid, Slider, Stack, Switch, Text, Tooltip, UnstyledButton, useComputedColorScheme } from '@mantine/core';
+import { IconRobot, IconSettings } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
+import { useGameStore } from '../store';
+import type { GameApi } from '../useGame';
 import { FONT_SIZES, type LineNumbers, type Prefs, useEditorPrefs } from '../editor/prefs';
 import { EDITOR_THEMES, themeSwatch } from '../editor/themes';
 import classes from '../GameRoom.module.css';
@@ -39,10 +41,19 @@ function ThemeSwatches({ value, onChange }: { value: string; onChange: (theme: s
   );
 }
 
+interface EditorSettingsProps {
+  api?: GameApi | null;
+  playerId?: number;
+  onOpenAISettings?: () => void;
+}
+
 /** ⚙ next to the editor actions: how both editors look and behave (kept in this browser). Compact: fits beside the editor. */
-export function EditorSettings() {
+export function EditorSettings({ api, playerId, onOpenAISettings }: EditorSettingsProps = {}) {
   const { t } = useTranslation();
   const prefs = useEditorPrefs();
+  const game = useGameStore((state) => state.game);
+  const useAI = game?.use_ai ?? true;
+  const aiSettings = useGameStore((state) => (playerId ? state.aiSettings[playerId] : undefined));
   const themeLabel = EDITOR_THEMES.find((theme) => theme.value === prefs.theme)?.label ?? 'Codebattle';
 
   const toggles: { key: Toggle; label: string; hint: string }[] = [
@@ -130,6 +141,42 @@ export function EditorSettings() {
               </Tooltip>
             ))}
           </SimpleGrid>
+
+          {api && useAI && (
+            <>
+              <Divider label={t('AI Assistant')} labelPosition="left" />
+              <Stack gap={6}>
+                {aiSettings && (
+                  <Switch
+                    size="xs"
+                    color="green"
+                    checked={aiSettings.enabled}
+                    onChange={(event) => {
+                      if (event.currentTarget.checked) {
+                        api.optInAI();
+                      } else {
+                        api.optOutAI();
+                      }
+                    }}
+                    label={t('AI Assistant panel')}
+                    description={t('Show AI assistant panel under the editor')}
+                  />
+                )}
+                {onOpenAISettings && (
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    color="blue"
+                    leftSection={<IconRobot size={12} />}
+                    onClick={onOpenAISettings}
+                    style={{ alignSelf: 'flex-start' }}
+                  >
+                    {aiSettings?.connected ? t('Configure model') : t('Configure Key')}
+                  </Button>
+                )}
+              </Stack>
+            </>
+          )}
 
           <Group justify="flex-end">
             <Anchor component="button" type="button" size="xs" c="dimmed" onClick={prefs.reset}>

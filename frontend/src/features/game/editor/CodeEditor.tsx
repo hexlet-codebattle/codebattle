@@ -6,7 +6,7 @@ import type { VimAdapterInstance } from 'monaco-vim';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { RemoteCursor } from '@/features/game/store';
-import type { GameTask } from '@/features/game/types';
+import type { AIHint, GameTask } from '@/features/game/types';
 import { useLatest } from '@/shared/useLatest';
 
 import { insertSpaces, monacoLanguage, tabSize } from './monaco';
@@ -15,6 +15,8 @@ import { useEditorPrefs } from './prefs';
 import { type ContentChangeEvent, contentMetrics, SYNC_EDIT_SOURCE, type TelemetryEvent } from './telemetry';
 import { resolveTheme } from './themes';
 import { initEditorVim } from './vim';
+import { formatPrettyModel } from '../components/ai/AIAdvisorBar';
+import { useGameStore } from '../store';
 import classes from './CodeEditor.module.css';
 
 type CodeEditorInstance = Parameters<OnMount>[0];
@@ -68,6 +70,15 @@ interface CodeEditorProps {
   theme?: string;
   /** The task's arguments: their types type `def solution(...)` for the Ruby completions. */
   taskSignature?: GameTask['input_signature'];
+  /** Line of the active AI hint: highlighted with a warning glyph. */
+  aiHintLine?: number | null;
+  /** Active AI hint object for rendering the content widget popover. */
+  aiHint?: AIHint | null;
+  onDismissAIHint?: () => void;
+  /** Player ID associated with this editor (for AI settings lookup). */
+  playerId?: number;
+  /** Changes when the user asks to scroll to the AI hint line. */
+  aiRevealToken?: number;
 }
 
 export function CodeEditor({
@@ -85,6 +96,11 @@ export function CodeEditor({
   onCursor,
   remoteCursor,
   taskSignature,
+  aiHintLine,
+  aiHint,
+  onDismissAIHint,
+  aiRevealToken,
+  playerId,
 }: CodeEditorProps) {
   const scheme = useComputedColorScheme('dark');
   const { fontFamilyMonospace } = useMantineTheme();
@@ -101,6 +117,8 @@ export function CodeEditor({
   const hoveredRef = useRef(false);
   const remoteDecorations = useRef<ReturnType<CodeEditorInstance['createDecorationsCollection']> | null>(null);
   const revealedCursor = useRef<RemoteCursor | null>(null);
+  const aiDecorations = useRef<ReturnType<CodeEditorInstance['createDecorationsCollection']> | null>(null);
+  const aiSettings = useGameStore((state) => (playerId ? state.aiSettings[playerId] : undefined));
 
   const handleMount: OnMount = (editor, instance) => {
     editorRef.current = editor;
@@ -280,6 +298,112 @@ export function CodeEditor({
     revealedCursor.current = remoteCursor;
   }, [mounted, remoteCursor, value]);
 
+  const activeWidgetRef = useRef<{ getId: () => string; getDomNode: () => HTMLElement; getPosition: () => any } | null>(null);
+
+  // The AI hint line: whole-line yellow tint with a warning glyph in the gutter & ContentWidget popover.
+  useEffect(() => {
+    const editor = mounted;
+    if (!editor) return;
+
+    // Clean up existing widget if present
+    if (activeWidgetRef.current) {
+      editor.removeContentWidget(activeWidgetRef.current);
+      activeWidgetRef.current = null;
+    }
+
+    aiDecorations.current ??= editor.createDecorationsCollection();
+    if (!aiHintLine || aiHintLine < 1 || !aiHint) {
+      aiDecorations.current.clear();
+      return;
+    }
+
+    aiDecorations.current.set([
+      {
+        range: { startLineNumber: aiHintLine, startColumn: 1, endLineNumber: aiHintLine, endColumn: 1 },
+        options: {
+          isWholeLine: true,
+          className: 'ai-bug-line-highlight',
+          glyphMarginClassName: 'ai-bug-gutter-glyph',
+          hoverMessage: { value: `**AI Bug Location**: Line ${aiHintLine}` },
+        },
+      },
+    ]);
+
+    // Construct DOM Node for Monaco IContentWidget popover
+    const domNode = document.createElement('div');
+    domNode.className = 'ai-hint-widget';
+
+    const header = document.createElement('div');
+    header.className = 'ai-hint-widget-header';
+
+    const title = document.createElement('div');
+    title.className = 'ai-hint-widget-title';
+    title.innerText = formatPrettyModel(aiSettings?.model) || 'AI Assistant';
+
+    if (readOnly) {
+      header.appendChild(title);
+    } else {
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'ai-hint-widget-close';
+      closeBtn.innerHTML = '✕';
+      closeBtn.setAttribute('aria-label', 'Close hint');
+      const handleClose = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onDismissAIHint?.();
+      };
+      closeBtn.addEventListener('click', handleClose);
+      closeBtn.addEventListener('pointerdown', handleClose);
+      closeBtn.addEventListener('mousedown', handleClose);
+
+      header.appendChild(title);
+      header.appendChild(closeBtn);
+    }
+
+    const body = document.createElement('div');
+    body.className = 'ai-hint-widget-body';
+
+    const issue = document.createElement('div');
+    issue.className = 'ai-hint-widget-line';
+    issue.innerHTML = `<strong>⚠️ Issue:</strong> ${aiHint.diagnostic.issue}`;
+
+    const direction = document.createElement('div');
+    direction.className = 'ai-hint-widget-line';
+    direction.innerHTML = `<strong>💡 Hint:</strong> ${aiHint.diagnostic.direction}`;
+
+    body.appendChild(issue);
+    body.appendChild(direction);
+
+    domNode.appendChild(header);
+    domNode.appendChild(body);
+
+    const widget = {
+      getId: () => `ai.hint.widget.${aiHintLine}`,
+      getDomNode: () => domNode,
+      getPosition: () => ({
+        position: { lineNumber: aiHintLine, column: 1 },
+        preference: [2, 1], // Below, Above
+      }),
+    };
+
+    activeWidgetRef.current = widget;
+    editor.addContentWidget(widget);
+
+    return () => {
+      if (activeWidgetRef.current === widget) {
+        editor.removeContentWidget(widget);
+        activeWidgetRef.current = null;
+      }
+    };
+  }, [mounted, aiHintLine, aiHint, onDismissAIHint, aiSettings, readOnly]);
+
+  // Clicking the hint's location scrolls the editor to the line.
+  useEffect(() => {
+    if (!mounted || !aiHintLine || !aiRevealToken) return;
+    mounted.revealLineInCenter(aiHintLine);
+    mounted.setPosition({ lineNumber: aiHintLine, column: 1 });
+  }, [mounted, aiHintLine, aiRevealToken]);
+
   return (
     <div className={classes.root}>
       <div className={classes.editor}>
@@ -325,6 +449,7 @@ export function CodeEditor({
             scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10, useShadows: false },
             overviewRulerBorder: false,
             hideCursorInOverviewRuler: true,
+            glyphMargin: Boolean(aiHintLine),
             contextmenu: allowClipboard,
             dropIntoEditor: { enabled: allowClipboard },
             lineNumbersMinChars: 3,

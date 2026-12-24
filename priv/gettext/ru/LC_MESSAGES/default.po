@@ -8048,3 +8048,111 @@ msgstr "Очки начисляются за итоговое место в ра
 
 msgid "Your %{lang} code is kept. Switch back to %{lang} to restore it."
 msgstr "Ваш код на %{lang} сохранён. Вернитесь на %{lang}, чтобы восстановить его."
+
+msgid "Allow AI Assistant"
+msgstr "Разрешить ИИ ассистента"
+
+msgid "Allow players to use AI Assistant in tournament games."
+msgstr "Разрешить игрокам использовать ИИ ассистента в турнирных играх."
+
+msgid "AI Assistant allowed"
+msgstr "ИИ ассистент разрешён"
+
+msgid "Enable AI Assistant"
+msgstr "Включить ИИ ассистента"
+
+msgid "AI Assistant"
+msgstr "ИИ ассистент"
+
+msgid "Bug Advisor"
+msgstr "Bug Advisor"
+
+msgid "AI Assistant panel"
+msgstr "Панель ИИ ассистента"
+
+msgid "Show AI assistant panel under the editor"
+msgstr "Показывать панель ИИ ассистента под редактором"
+
+msgid "AI Assistant settings"
+msgstr "Настройки ИИ ассистента"
+
+msgid "Invalid API Key. Please check your key format and provider quota."
+msgstr "Неверный API-ключ. Проверьте формат ключа и баланс провайдера."
+
+msgid "Your API key is encrypted and saved in your profile. It is reused automatically in all future battles."
+msgstr "Ваш API-ключ шифруется и сохраняется в профиле. Он будет автоматически использоваться во всех будущих баттлах."
+
+msgid "Saved key (leave empty to keep)"
+msgstr "Сохранённый ключ (оставьте пустым, чтобы не менять)"
+
+msgid "Testing Connection..."
+msgstr "Проверка подключения..."
+
+msgid "Test Connection & Save"
+msgstr "Проверить и сохранить"
+
+msgid "AI Assistant inactive. Add your API key to enable."
+msgstr "ИИ ассистент не активен. Добавьте API-ключ для активации."
+
+msgid "Configure Key"
+msgstr "Настроить ключ"
+
+msgid "Configure model"
+msgstr "Настроить модель"
+
+msgid "Configure your BYOK (Bring Your Own Key) provider and default model for AI hints."
+msgstr "Настройте вашего BYOK (Bring Your Own Key) провайдера и модель по умолчанию для подсказок ИИ."
+
+msgid "Model is active and connected. To change the provider, model, or API key, disconnect first."
+msgstr "Модель активна и подключена. Чтобы изменить провайдера, модель или API-ключ, сначала отключите её."
+
+msgid "Analyzing bug..."
+msgstr "Анализ ошибки..."
+
+msgid "Submitted Prompt"
+msgstr "Отправленный запрос"
+
+msgid "Requesting hint..."
+msgstr "Запрос подсказки..."
+
+msgid "Don't use AI"
+msgstr "Не использовать ИИ"
+
+msgid "AI Connected"
+msgstr "ИИ подключён"
+
+msgid "is analyzing bug..."
+msgstr "анализирует ошибку..."
+
+msgid "BYOK: Saved"
+msgstr "BYOK: Сохранён"
+
+msgid "BYOK: Error"
+msgstr "BYOK: Ошибка"
+
+msgid "is typing prompt to AI..."
+msgstr "пишет запрос к ИИ..."
+
+msgid "Bring your own key: your API key is saved in your profile"
+msgstr "Bring Your Own Key: ваш API-ключ сохранён в вашем профиле"
+
+msgid "Dismiss hint"
+msgstr "Закрыть подсказку"
+
+msgid "Clear hint"
+msgstr "Скрыть подсказку"
+
+msgid "Ask the AI assistant about your bug..."
+msgstr "Спросите у ИИ ассистента о вашей ошибке..."
+
+msgid "Run tests (F5) and fail first to unlock hints"
+msgstr "Запустите тесты (F5) и получите ошибку, чтобы открыть подсказки"
+
+msgid "Ask AI"
+msgstr "Спросить ИИ"
+
+msgid "+ Check Edge Cases"
+msgstr "+ Проверить крайние случаи"
+
+msgid "+ Type Analysis"
+msgstr "+ Анализ типов"

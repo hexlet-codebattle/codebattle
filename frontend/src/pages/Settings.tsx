@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AccountsSection } from '@/features/settings/AccountsSection';
+import { AIAssistantSection } from '@/features/settings/AIAssistantSection';
 import { ApiTokensSection } from '@/features/settings/ApiTokensSection';
 import type {
   AccountUser,
@@ -13,6 +14,7 @@ import type {
   SettingsResponse,
   UserSession,
 } from '@/features/settings/api';
+import type { AISettingsInfo } from '@/features/game/types';
 import { ConnectionsSection } from '@/features/settings/ConnectionsSection';
 import { DangerSection } from '@/features/settings/DangerSection';
 import { DevicesSection } from '@/features/settings/DevicesSection';
@@ -34,6 +36,7 @@ interface SettingsProps {
   api_token_scopes: string[];
   oauth_connections: OauthConnection[];
   mcp_links: McpLink[];
+  ai_settings?: AISettingsInfo | null;
 }
 
 export default function Settings() {
@@ -86,6 +89,7 @@ export default function Settings() {
         <div className={classes.sections}>
           <ProfileSection account={account} onSaved={saved} />
           <PreferencesSection account={account} onChange={patch} onSaved={saved} />
+          <AIAssistantSection settings={props.ai_settings ?? null} />
           <SoundSection account={account} onSaved={saved} />
           <SecuritySection
             account={account}

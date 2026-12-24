@@ -8572,6 +8572,115 @@ msgstr "No se otorgaron puntos en esta ronda."
 msgid "Tournament standings"
 msgstr "Clasificación del torneo"
 
+msgid "Allow AI Assistant"
+msgstr "Permitir Asistente IA"
+
+msgid "Allow players to use AI Assistant in tournament games."
+msgstr "Permitir a los jugadores usar el Asistente IA en los juegos del torneo."
+
+msgid "AI Assistant allowed"
+msgstr "Asistente IA permitido"
+
+msgid "Enable AI Assistant"
+msgstr "Habilitar Asistente IA"
+
+msgid "AI Assistant"
+msgstr "Asistente IA"
+
+msgid "Bug Advisor"
+msgstr "Bug Advisor"
+
+msgid "AI Assistant panel"
+msgstr "Panel del Asistente IA"
+
+msgid "Show AI assistant panel under the editor"
+msgstr "Mostrar el panel del asistente IA debajo del editor"
+
+msgid "AI Assistant settings"
+msgstr "Configuración del Asistente IA"
+
+msgid "Invalid API Key. Please check your key format and provider quota."
+msgstr "Clave API no válida. Por favor, compruebe el formato de su clave y la cuota del proveedor."
+
+msgid "Your API key is encrypted and saved in your profile. It is reused automatically in all future battles."
+msgstr "Su clave API está encriptada y guardada en su perfil. Se reutilizará automáticamente en todas las batallas futuras."
+
+msgid "Saved key (leave empty to keep)"
+msgstr "Clave guardada (deje en blanco para mantener)"
+
+msgid "Testing Connection..."
+msgstr "Probando conexión..."
+
+msgid "Test Connection & Save"
+msgstr "Probar conexión y guardar"
+
+msgid "AI Assistant inactive. Add your API key to enable."
+msgstr "Asistente IA inactivo. Añada su clave API para activarlo."
+
+msgid "Configure Key"
+msgstr "Configurar clave"
+
+msgid "Configure model"
+msgstr "Configurar modelo"
+
+msgid "Configure your BYOK (Bring Your Own Key) provider and default model for AI hints."
+msgstr "Configure su proveedor BYOK (Bring Your Own Key) y modelo predeterminado para pistas de IA."
+
+msgid "Model is active and connected. To change the provider, model, or API key, disconnect first."
+msgstr "El modelo está activo y conectado. Para cambiar de proveedor, modelo o clave API, primero desconéctelo."
+
+msgid "Analyzing bug..."
+msgstr "Analizando el error..."
+
+msgid "Submitted Prompt"
+msgstr "Consulta enviada"
+
+msgid "Requesting hint..."
+msgstr "Solicitando pista..."
+
+msgid "Don't use AI"
+msgstr "No usar IA"
+
+msgid "AI Connected"
+msgstr "IA Conectada"
+
+msgid "is analyzing bug..."
+msgstr "está analizando el error..."
+
+msgid "BYOK: Saved"
+msgstr "BYOK: Guardado"
+
+msgid "BYOK: Error"
+msgstr "BYOK: Error"
+
+msgid "is typing prompt to AI..."
+msgstr "está escribiendo una consulta a la IA..."
+
+msgid "Bring your own key: your API key is saved in your profile"
+msgstr "Bring Your Own Key: su clave API está guardada en su perfil"
+
+msgid "Dismiss hint"
+msgstr "Cerrar pista"
+
+msgid "Clear hint"
+msgstr "Borrar pista"
+
+msgid "Ask the AI assistant about your bug..."
+msgstr "Consulte al asistente IA sobre su error..."
+
+msgid "Run tests (F5) and fail first to unlock hints"
+msgstr "Ejecute las pruebas (F5) y falle primero para desbloquear pistas"
+
+msgid "Ask AI"
+msgstr "Preguntar a la IA"
+
+msgid "+ Check Edge Cases"
+msgstr "+ Comprobar casos límite"
+
+msgid "+ Type Analysis"
+msgstr "+ Análisis de tipos"
+
+
 msgid "Round %{round} · stage %{stage} · group %{group}"
 msgstr "Ronda %{round} · fase %{stage} · grupo %{group}"
 

@@ -47,8 +47,7 @@ export interface GamePlayer {
   clan_id?: number | null;
 }
 
-export interface GameLang {
-  slug: string;
+export interface GameLang {  slug: string;
   name: string;
   version: string;
   solution_template: string;
@@ -99,6 +98,7 @@ export interface Game {
   tournament_id: number | null;
   type: string;
   use_chat: boolean;
+  use_ai: boolean;
   use_timer: boolean;
   visibility_type: string;
 }
@@ -159,3 +159,43 @@ export interface GamePageProps {
 
 /** After the round: "round" (wait for the next one), "tournament" (last game), "rematch" (next game loading). */
 export type WaitType = 'round' | 'tournament' | 'rematch' | null;
+
+/** BYOK AI Bug-Advisor settings of one player (`Codebattle.User.AISettings.public_view/1`). */
+export interface AISettingsInfo {
+  enabled: boolean;
+  connected: boolean;
+  provider: string | null;
+  model: string | null;
+  api_url?: string | null;
+  hint_quota_left?: number;
+  cooldown_seconds?: number;
+}
+
+export interface AIOpponentInfo extends AISettingsInfo {
+  user_id: number;
+}
+
+/** The `ai` key of the `game:<id>` join reply. */
+export interface JoinAI {
+  me: AISettingsInfo;
+  opponent?: AIOpponentInfo | null;
+  players?: Record<string | number, AISettingsInfo & { user_id?: number }>;
+}
+
+export interface AIHintDiagnostic {
+  location: string;
+  issue: string;
+  direction: string;
+}
+
+/** `game:opponent_ai_hint` broadcast. */
+export interface AIHint {
+  id?: string;
+  prompt_id?: string;
+  user_id?: number;
+  target_line: number;
+  hint_quota_left?: number;
+  cooldown_seconds: number;
+  diagnostic: AIHintDiagnostic;
+  prompt?: string;
+}

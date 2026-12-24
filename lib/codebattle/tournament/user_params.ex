@@ -38,6 +38,7 @@ defmodule Codebattle.Tournament.UserParams do
     tournament_timeout_seconds
     type
     use_chat
+    use_ai
     user_timezone
   )
 

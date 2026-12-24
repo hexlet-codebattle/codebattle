@@ -46,7 +46,7 @@ defmodule Codebattle.Tournament.LocalizationTest do
   end
 
   test "clearing translations leaves a non-null map and preserves the legacy text" do
-    tournament = build(:tournament, name_translations: %{"ru" => "Название"})
+    tournament = build(:tournament, grade: "open", name_translations: %{"ru" => "Название"})
     changeset = Tournament.changeset(tournament, %{name_translations: nil})
     assert changeset.valid?
     assert Ecto.Changeset.get_field(changeset, :name_translations) == %{}

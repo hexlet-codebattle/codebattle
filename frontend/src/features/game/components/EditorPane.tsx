@@ -8,6 +8,7 @@ import {
   IconKeyboard,
   IconPlayerPlayFilled,
   IconRestore,
+  IconRobot,
 } from '@tabler/icons-react';
 import type { OnMount } from '@monaco-editor/react';
 import { useRef, useState } from 'react';
@@ -30,6 +31,7 @@ import classes from '../GameRoom.module.css';
 import { EditorSettings } from './EditorSettings';
 import { PlayerActions } from './PlayerActions';
 import { TestsPill } from './TestsPill';
+import { AISettingsModal } from './ai/AISettingsModal';
 
 
 const RESULT_COLORS: Record<string, string> = { won: 'green', lost: 'red', gave_up: 'red', timeout: 'gray' };
@@ -161,6 +163,8 @@ interface EditorPaneProps {
   fontSize?: number;
   theme?: string;
   onEditorMount?: OnMount;
+  /** Optional overlay rendered inside the editor pane (e.g. AI prompt popup during replay). */
+  overlay?: React.ReactNode;
 }
 
 export function EditorPane({
@@ -174,6 +178,7 @@ export function EditorPane({
   fontSize: fontSizeOverride,
   theme,
   onEditorMount,
+  overlay,
 }: EditorPaneProps) {
   const { t } = useTranslation();
   const editor = useGameStore((state) => state.editors[player.id]);
@@ -185,6 +190,11 @@ export function EditorPane({
   const remoteCursor = useGameStore((state) => (editable ? null : state.cursors[player.id]));
   // A ban arrives over the channel (user:banned): my editor locks, Run is off, until a release.
   const banned = useGameStore((state) => Boolean((state.players[player.id] ?? player).is_banned));
+  const aiHint = useGameStore((state) => state.aiHints[player.id]);
+  const aiReveal = useGameStore((state) => state.aiReveal[player.id] ?? 0);
+  const aiSettings = useGameStore((state) => state.aiSettings[player.id]);
+  const game = useGameStore((state) => state.game);
+  const useAI = game?.use_ai ?? true;
   const canType = editable && !banned;
   const { vim, fontSize, update } = useEditorPrefs();
   // Drafts per language, so switching back restores what I wrote.
@@ -207,6 +217,8 @@ export function EditorPane({
     send: (summary, summaryLang) => api?.sendEditorSummary(summary, summaryLang),
   });
   const template = (slug: string) => langs.find((item) => item.slug === slug)?.solution_template ?? '';
+
+  const [aiModalOpen, setAiModalOpen] = useState(false);
 
   const switchLang = (slug: string) => {
     if (slug === lang) return;
@@ -245,7 +257,20 @@ export function EditorPane({
         {!editable && <PlayerActions player={player} />}
         <Group gap={6} wrap="nowrap" className={classes.paneActions}>
           <LangPicker langs={langs} value={lang} onChange={switchLang} disabled={!canType} />
-          {withSettings && <EditorSettings />}
+          {editable && api && useAI && (!aiSettings || !aiSettings.enabled) && (
+            <Tooltip label={t('Enable AI Assistant')}>
+              <Button
+                size="compact-sm"
+                variant="light"
+                color="yellow"
+                leftSection={<IconRobot size={14} />}
+                onClick={() => setAiModalOpen(true)}
+              >
+                {t('Enable AI')}
+              </Button>
+            </Tooltip>
+          )}
+          {withSettings && <EditorSettings api={api} playerId={player.id} onOpenAISettings={() => setAiModalOpen(true)} />}
           {editable && (
             <>
               <Tooltip label={vim ? t('Vim mode on') : t('Vim mode off')}>
@@ -319,9 +344,31 @@ export function EditorPane({
         vim={vim && canType}
         // Moderators may copy anyone's code, but my own editor only takes pastes from itself.
         allowClipboard={allowClipboard && !editable}
-        onChange={canType ? api?.changeText : undefined}
+        onChange={
+          canType
+            ? (val: string) => {
+                if (aiHint) {
+                  useGameStore.getState().dismissAIHint(player.id);
+                  api?.dismissAIHint();
+                }
+                api?.changeText(val);
+              }
+            : undefined
+        }
         onRun={canType ? api?.check : undefined}
         taskSignature={taskSignature}
+        aiHintLine={aiHint?.target_line ?? null}
+        aiHint={aiHint}
+        onDismissAIHint={
+          aiHint
+            ? () => {
+                useGameStore.getState().dismissAIHint(player.id);
+                api?.dismissAIHint();
+              }
+            : undefined
+        }
+        aiRevealToken={aiReveal}
+        playerId={player.id}
       />
       <Modal opened={confirm != null} onClose={() => setConfirm(null)} title={confirm ? confirmCopy[confirm].title : null} centered size="sm">
         <Text size="sm">{confirm ? confirmCopy[confirm].text : null}</Text>
@@ -334,6 +381,15 @@ export function EditorPane({
           </Button>
         </Group>
       </Modal>
+      {overlay}
+      {editable && (
+        <AISettingsModal
+          opened={aiModalOpen}
+          onClose={() => setAiModalOpen(false)}
+          api={api}
+          settings={aiSettings ?? null}
+        />
+      )}
     </section>
   );
 }

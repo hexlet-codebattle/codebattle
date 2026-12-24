@@ -97,6 +97,7 @@ export function DetailsModal({ tournament, opened, onClose }: { tournament: Tour
           { label: t('Players'), value: formatValue(tournament.players_count) },
           { label: t('Players limit'), value: formatValue(tournament.players_limit) },
           { label: t('Chat enabled'), value: formatValue(tournament.use_chat) },
+          { label: t('AI Assistant allowed'), value: formatValue(tournament.use_ai) },
           { label: t('Live'), value: formatValue(tournament.is_live) },
         ],
       },

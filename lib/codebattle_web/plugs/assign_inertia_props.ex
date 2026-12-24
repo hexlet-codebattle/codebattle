@@ -29,6 +29,7 @@ defmodule CodebattleWeb.Plugs.AssignInertiaProps do
       "locale" => Gettext.get_locale(CodebattleWeb.Gettext),
       "locale_forced" => CodebattleWeb.Plugs.Locale.forced?(),
       "branding" => present_branding(current_user),
+      "ai_config" => Codebattle.AI.Config.get_providers_for_user(current_user),
       "user_token" =>
         Phoenix.Token.sign(
           conn,

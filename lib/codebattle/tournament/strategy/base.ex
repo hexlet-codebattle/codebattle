@@ -872,6 +872,7 @@ defmodule Codebattle.Tournament.Base do
               tournament_id: tournament.id,
               type: game_type(),
               use_chat: tournament.use_chat,
+              use_ai: tournament.use_ai,
               use_timer: tournament.use_timer,
               timeout_seconds: get_round_game_timeout(tournament, task)
             }
@@ -932,6 +933,7 @@ defmodule Codebattle.Tournament.Base do
                 tournament_id: tournament.id,
                 type: game_type(),
                 use_chat: tournament.use_chat,
+                use_ai: tournament.use_ai,
                 use_timer: tournament.use_timer
               })
 
@@ -992,6 +994,7 @@ defmodule Codebattle.Tournament.Base do
             tournament_id: tournament.id,
             type: game_type(),
             use_chat: tournament.use_chat,
+            use_ai: tournament.use_ai,
             use_timer: tournament.use_timer
           })
 

@@ -73,6 +73,12 @@ export const revokeMcpLink = (id: string) => request<{ status: 'ok' }>('DELETE',
 
 export const disconnectApplication = (id: string) => request<{ status: 'ok' }>('DELETE', `/api/v1/settings/connections/${id}`);
 
+export const testAISettings = (payload: { provider: string; model: string; api_key?: string; api_url?: string }) =>
+  request<{ status: string; ai: import('../game/types').AISettingsInfo }>('POST', '/api/v1/settings/ai/test_connection', payload);
+
+export const disconnectAISettings = () =>
+  request<{ ai: import('../game/types').AISettingsInfo }>('DELETE', '/api/v1/settings/ai');
+
 /** Server validation errors: field → messages. */
 export type FieldErrors = Record<string, string[]>;
 

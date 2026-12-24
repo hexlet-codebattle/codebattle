@@ -55,3 +55,82 @@
   background-color: color-mix(in srgb, var(--mantine-color-orange-6) 28%, transparent);
   border-radius: 2px;
 }
+
+/* The AI Bug-Advisor's hint line (Monaco decorations). */
+:global(.ai-bug-line-highlight) {
+  background-color: color-mix(in srgb, var(--mantine-color-yellow-6) 18%, transparent);
+}
+
+:global(.ai-bug-gutter-glyph)::before {
+  content: '⚠';
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--mantine-color-yellow-6);
+}
+
+/* AI Popover content widget in Monaco */
+:global(.ai-hint-widget) {
+  background: var(--mantine-color-body, #1a1b1e);
+  border: 1px solid var(--mantine-color-yellow-6);
+  border-radius: 5px;
+  padding: 6px 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  font-family: var(--mantine-font-family, sans-serif);
+  font-size: 11px;
+  line-height: 1.35;
+  width: max-content;
+  min-width: 320px;
+  max-width: min(600px, calc(100vw - 80px));
+  box-sizing: border-box;
+  z-index: 100;
+  margin-top: 4px;
+}
+
+:global(.ai-hint-widget-header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--mantine-color-dark-4, #373a40);
+}
+
+:global(.ai-hint-widget-title) {
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--mantine-color-yellow-5);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:global(.ai-hint-widget-close) {
+  background: transparent;
+  border: none;
+  color: var(--mantine-color-dimmed, #909296);
+  cursor: pointer;
+  padding: 0 3px;
+  font-size: 12px;
+  line-height: 1;
+  border-radius: 3px;
+}
+
+:global(.ai-hint-widget-close:hover) {
+  color: var(--mantine-color-bright, #fff);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+:global(.ai-hint-widget-body) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+:global(.ai-hint-widget-line) {
+  white-space: normal;
+  word-break: break-word;
+}
