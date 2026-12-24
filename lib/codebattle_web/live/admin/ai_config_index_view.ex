@@ -221,6 +221,32 @@ defmodule CodebattleWeb.Live.Admin.AIConfig.IndexView do
     end
   end
 
+  def handle_event("delete_provider", %{"index" => idx_str}, socket) do
+    idx = String.to_integer(idx_str)
+    providers = Map.get(socket.assigns.config, "providers", [])
+
+    case Enum.at(providers, idx) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Provider not found")}
+
+      provider ->
+        updated_providers = List.delete_at(providers, idx)
+        new_config = Map.put(socket.assigns.config, "providers", updated_providers)
+
+        case Config.update_config(new_config) do
+          {:ok, persisted_config} ->
+            {:noreply,
+             socket
+             |> assign(config: persisted_config)
+             |> assign(json_text: Jason.encode!(persisted_config, pretty: true))
+             |> put_flash(:info, "Provider '#{provider["name"] || provider["id"]}' deleted")}
+
+          {:error, reason} ->
+            {:noreply, put_flash(socket, :error, "Failed to delete provider: #{inspect(reason)}")}
+        end
+    end
+  end
+
   defp build_provider_map(params) do
     id = String.trim(params["id"] || "")
     name = String.trim(params["name"] || "")
@@ -254,32 +280,6 @@ defmodule CodebattleWeb.Live.Admin.AIConfig.IndexView do
       "api_url",
       api_url
     )
-  end
-
-  def handle_event("delete_provider", %{"index" => idx_str}, socket) do
-    idx = String.to_integer(idx_str)
-    providers = Map.get(socket.assigns.config, "providers", [])
-
-    case Enum.at(providers, idx) do
-      nil ->
-        {:noreply, put_flash(socket, :error, "Provider not found")}
-
-      provider ->
-        updated_providers = List.delete_at(providers, idx)
-        new_config = Map.put(socket.assigns.config, "providers", updated_providers)
-
-        case Config.update_config(new_config) do
-          {:ok, persisted_config} ->
-            {:noreply,
-             socket
-             |> assign(config: persisted_config)
-             |> assign(json_text: Jason.encode!(persisted_config, pretty: true))
-             |> put_flash(:info, "Provider '#{provider["name"] || provider["id"]}' deleted")}
-
-          {:error, reason} ->
-            {:noreply, put_flash(socket, :error, "Failed to delete provider: #{inspect(reason)}")}
-        end
-    end
   end
 
   defp put_optional(map, _key, ""), do: Map.delete(map, "api_url")
