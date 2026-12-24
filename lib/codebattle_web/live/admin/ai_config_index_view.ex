@@ -187,39 +187,8 @@ defmodule CodebattleWeb.Live.Admin.AIConfig.IndexView do
   end
 
   def handle_event("save_provider", %{"provider" => params}, socket) do
-    id = String.trim(params["id"] || "")
-    name = String.trim(params["name"] || "")
-    type = String.trim(params["type"] || "openai")
-    api_url = String.trim(params["api_url"] || "")
-    default_model = String.trim(params["default_model"] || "")
-
-    models =
-      (params["models_text"] || "")
-      |> String.split([",", "\n"], trim: true)
-      |> Enum.map(&String.trim/1)
-      |> Enum.reject(&(&1 == ""))
-
-    cond do
-      id == "" ->
-        {:noreply, put_flash(socket, :error, "Provider ID is required")}
-
-      name == "" ->
-        {:noreply, put_flash(socket, :error, "Provider Name is required")}
-
-      true ->
-        provider_map =
-          put_optional(
-            %{
-              "id" => id,
-              "name" => name,
-              "type" => type,
-              "models" => models,
-              "default_model" => if(default_model == "", do: List.first(models) || "", else: default_model)
-            },
-            "api_url",
-            api_url
-          )
-
+    case build_provider_map(params) do
+      {:ok, provider_map} ->
         providers = Map.get(socket.assigns.config, "providers", [])
 
         updated_providers =
@@ -241,12 +210,50 @@ defmodule CodebattleWeb.Live.Admin.AIConfig.IndexView do
              |> assign(json_text: Jason.encode!(persisted_config, pretty: true))
              |> assign(editing_provider_index: nil)
              |> assign(provider_form: nil)
-             |> put_flash(:info, "Provider '#{name}' saved successfully")}
+             |> put_flash(:info, "Provider '#{provider_map["name"]}' saved successfully")}
 
           {:error, reason} ->
             {:noreply, put_flash(socket, :error, "Failed to save provider: #{inspect(reason)}")}
         end
+
+      {:error, message} ->
+        {:noreply, put_flash(socket, :error, message)}
     end
+  end
+
+  defp build_provider_map(params) do
+    id = String.trim(params["id"] || "")
+    name = String.trim(params["name"] || "")
+
+    cond do
+      id == "" -> {:error, "Provider ID is required"}
+      name == "" -> {:error, "Provider Name is required"}
+      true -> {:ok, construct_provider_map(params, id, name)}
+    end
+  end
+
+  defp construct_provider_map(params, id, name) do
+    type = String.trim(params["type"] || "openai")
+    api_url = String.trim(params["api_url"] || "")
+    default_model = String.trim(params["default_model"] || "")
+
+    models =
+      (params["models_text"] || "")
+      |> String.split([",", "\n"], trim: true)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+
+    put_optional(
+      %{
+        "id" => id,
+        "name" => name,
+        "type" => type,
+        "models" => models,
+        "default_model" => if(default_model == "", do: List.first(models) || "", else: default_model)
+      },
+      "api_url",
+      api_url
+    )
   end
 
   def handle_event("delete_provider", %{"index" => idx_str}, socket) do
@@ -287,8 +294,7 @@ defmodule CodebattleWeb.Live.Admin.AIConfig.IndexView do
           <h1>AI Configuration</h1>
           <p class="admin-muted" style="margin: 0.25rem 0 0 0; font-size: 0.875rem;">
             Manage AI Assistant providers, API endpoints, and model lists stored in
-            <code style="color: var(--admin-accent);">customizations</code>
-            table.
+            <code style="color: var(--admin-accent);">customizations</code> table.
           </p>
         </div>
 
@@ -535,8 +541,7 @@ defmodule CodebattleWeb.Live.Admin.AIConfig.IndexView do
 
           <p style="font-size: 0.85rem; color: var(--admin-muted); margin-bottom: 1rem;">
             Directly edit the JSON representation stored in the
-            <code style="color: var(--admin-accent);">customizations</code>
-            table.
+            <code style="color: var(--admin-accent);">customizations</code> table.
           </p>
 
           <%= if @json_error do %>

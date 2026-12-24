@@ -61,13 +61,13 @@ export function AIAdvisorBar({ player, isMe, api }: AIAdvisorBarProps) {
 
   const sec = (hint?.cooldown_seconds && hint.cooldown_seconds > 0) ? hint.cooldown_seconds : (settings?.cooldown_seconds ?? 0);
   const [cooldown, setCooldown] = useState(() => (sec > 0 ? sec : 0));
+  const activeCooldown = sec > 0 ? cooldown : 0;
 
   const untilRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!sec || sec <= 0) {
       untilRef.current = null;
-      setCooldown(0);
       return undefined;
     }
 
@@ -123,7 +123,7 @@ export function AIAdvisorBar({ player, isMe, api }: AIAdvisorBarProps) {
   const onSubmit = () => {
     if (!api || !isMe) return;
     const trimmed = prompt.trim();
-    if (!trimmed || cooldown > 0 || processing || !failedCheck) return;
+    if (!trimmed || activeCooldown > 0 || processing || !failedCheck) return;
     api
       .requestAIHint(trimmed, hint?.target_line ?? 1)
       .then(() => {
@@ -144,7 +144,7 @@ export function AIAdvisorBar({ player, isMe, api }: AIAdvisorBarProps) {
       error={error}
       failedCheck={failedCheck}
       quotaLeft={quotaLeft}
-      cooldown={cooldown}
+      cooldown={activeCooldown}
       prompt={prompt}
       providerLabel={providerLabel}
       modelLabel={modelLabel}

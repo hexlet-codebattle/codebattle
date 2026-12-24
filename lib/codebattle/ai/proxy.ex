@@ -7,8 +7,10 @@ defmodule Codebattle.AI.Proxy do
   never logged and never returned in error messages.
   """
 
+  alias Codebattle.AI.Config
+
   @timeout 10_000
-  def providers, do: Codebattle.AI.Config.provider_ids() ++ ["custom"]
+  def providers, do: Config.provider_ids() ++ ["custom"]
 
   @doc """
   Sends a lightweight test ping (max_tokens: 1) to verify API key validity and model access.
@@ -32,7 +34,7 @@ defmodule Codebattle.AI.Proxy do
   def request_hint(provider, api_key, model, system_prompt, user_prompt, opts \\ [])
 
   def request_hint(provider, api_key, model, system_prompt, user_prompt, opts) do
-    case Codebattle.AI.Config.get_provider_details(provider) do
+    case Config.get_provider_details(provider) do
       nil ->
         {:error, :unsupported_provider, "Unsupported provider"}
 
@@ -55,7 +57,7 @@ defmodule Codebattle.AI.Proxy do
   def dispatch_health_check(provider, api_key, model, opts \\ [])
 
   def dispatch_health_check(provider, api_key, model, opts) do
-    case Codebattle.AI.Config.get_provider_details(provider) do
+    case Config.get_provider_details(provider) do
       nil ->
         {:error, :unsupported_provider}
 
@@ -221,12 +223,14 @@ defmodule Codebattle.AI.Proxy do
     {:ok, text}
   end
 
-  defp extract_text(%{type: "gemini"}, %{"candidates" => [%{"content" => %{"parts" => parts}} | _]}) when is_list(parts) do
+  defp extract_text(%{type: "gemini"}, %{"candidates" => [%{"content" => %{"parts" => parts}} | _]})
+       when is_list(parts) do
     text = Enum.map_join(parts, "", &Map.get(&1, "text", ""))
     {:ok, text}
   end
 
-  defp extract_text(_provider_info, %{"choices" => [%{"message" => %{"content" => content}} | _]}) when is_binary(content) do
+  defp extract_text(_provider_info, %{"choices" => [%{"message" => %{"content" => content}} | _]})
+       when is_binary(content) do
     {:ok, content}
   end
 
