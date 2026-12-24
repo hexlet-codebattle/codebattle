@@ -11,7 +11,6 @@ defmodule Codebattle.Repo.Migrations.AddExperimentTasks do
       add :level, :string
       add :img_data_url, :string
       add :disabled, :boolean
-      add :count, :integer, virtual: true
       add :tags, {:array, :string}, default: []
       add :state, :string
       add :visibility, :string, default: "public"
@@ -30,7 +29,6 @@ defmodule Codebattle.Repo.Migrations.AddExperimentTasks do
       add :name, :string
       add :level, :string
       add :disabled, :boolean
-      add :count, :integer, virtual: true
       add :tags, {:array, :string}, default: []
       add :state, :string
       add :visibility, :string, default: "public"
